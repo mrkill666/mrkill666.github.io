@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Все работы | Владислав Ножиков</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png">
+    <link rel="manifest" href="/icons/site.webmanifest">
+    <link rel="mask-icon" href="/icons/safari-pinned-tab.svg" color="#5bbad5">
+    <link rel="shortcut icon" href="/icons/favicon.ico">
+    <meta name="apple-mobile-web-app-title" content="Nozhikov">
+    <meta name="application-name" content="Nozhikov">
+    <meta name="msapplication-TileColor" content="#da532c">
+    <meta name="theme-color" content="#ffffff">
+    <style>
+        :root {
+            --bg-color: #050505;
+            --accent-color: #ffffff;
+            --card-bg: #111111;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--accent-color);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        input {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        /* Эффект зернистости */
+        .noise::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: url('/css/noise.svg');
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Загрузчик */
+        #loader {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10001;
+            transition: transform 0.8s cubic-bezier(0.87, 0, 0.13, 1);
+        }
+
+        .knife-svg-main {
+            width: 80px;
+            height: 80px;
+            fill: none;
+            stroke: white;
+            stroke-width: 1.2;
+            animation: rotate-knife 1.5s linear infinite;
+        }
+
+        @keyframes rotate-knife {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .loaded #loader {
+            transform: translateY(-100%);
+        }
+
+        /* Кнопки фильтров */
+        .filter-btn {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #a1a1aa;
+            background: #0d0d0d;
+            transition: all 0.25s ease;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .filter-btn:hover {
+            border-color: rgba(255, 255, 255, 0.4);
+            color: #ffffff;
+        }
+
+        .filter-btn.active {
+            background: #ffffff;
+            color: #050505;
+            border-color: #ffffff;
+            font-weight: 700;
+        }
+
+        /* Сетка галереи */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .gallery-grid { grid-template-columns: 1fr; }
+        }
+
+        .art-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            aspect-ratio: 1 / 1;
+            cursor: pointer;
+        }
+
+        .art-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255,255,255,0.15);
+            background: #161616;
+        }
+
+        .art-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(0.3);
+            transition: all 0.6s ease;
+            -webkit-touch-callout: none;
+        }
+
+        .art-card:hover img {
+            filter: grayscale(0);
+            transform: scale(1.03);
+        }
+
+        .art-info {
+            position: absolute;
+            bottom: 0; left: 0;
+            width: 100%;
+            padding: 1.5rem;
+            background: linear-gradient(to top, rgba(0,0,0,0.88), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .art-card:hover .art-info {
+            opacity: 1;
+        }
+
+        /* Бейджи статуса */
+        .status-badge {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            padding: 5px 10px;
+            border-radius: 9999px;
+            backdrop-filter: blur(8px);
+            z-index: 10;
+        }
+
+        .status-sold {
+            background: rgba(255, 255, 255, 0.9);
+            color: #050505;
+        }
+
+        .status-lost {
+            background: rgba(153, 27, 27, 0.85);
+            color: #fecaca;
+            border: 1px solid rgba(248, 113, 113, 0.35);
+        }
+
+        /* Модальное окно */
+        #modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.98);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10002;
+            padding: 40px 20px;
+            backdrop-filter: blur(15px);
+        }
+
+        #modal img {
+            max-width: 100%;
+            max-height: 70vh;
+            object-fit: contain;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.3s;
+            z-index: 10003;
+        }
+
+        .modal-close:hover { opacity: 0.5; }
+
+        .modal-close::before, .modal-close::after {
+            content: "";
+            position: absolute;
+            width: 25px;
+            height: 1px;
+            background: white;
+        }
+
+        .modal-close::before { transform: rotate(45deg); }
+        .modal-close::after { transform: rotate(-45deg); }
+
+        .modal-caption {
+            margin-top: 20px;
+            text-align: center;
+            animation: fadeIn 0.4s ease forwards;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .modal-title {
+            display: block;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .modal-meta {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .modal-tag {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #d4d4d8;
+        }
+
+        .modal-description {
+            display: block;
+            font-size: 11px;
+            color: #a1a1aa;
+            line-height: 1.6;
+            letter-spacing: 0.05em;
+            font-weight: 300;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s ease-out;
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="noise" oncontextmenu="return false;">
+
+    <div id="loader">
+        <svg class="knife-svg-main" viewBox="0 0 100 100">
+            <rect x="47" y="60" width="6" height="25" rx="1" stroke="white" fill="none" />
+            <line x1="42" y1="60" x2="58" y2="60" stroke="white" stroke-width="1.5"/>
+            <path d="M47 60 L53 60 L53 25 C53 15 50 10 47 15 Z" stroke="white" fill="none" />
+        </svg>
+    </div>
+
+    <nav class="fixed top-0 left-0 w-full p-6 md:p-8 flex justify-between items-center z-50 mix-blend-difference">
+        <a href="index" class="text-[10px] uppercase tracking-[0.3em] hover:opacity-50 transition">← На главную</a>
+        <div class="flex space-x-6 md:space-x-8 font-medium text-[10px] md:text-xs uppercase tracking-widest">
+            <a href="releases" class="hover:opacity-50 transition">Архив</a>
+            <a href="mailto:business.mrkill666@gmail.com" class="hover:opacity-50 transition">Связь</a>
+        </div>
+    </nav>
+
+    <main class="pt-32 px-6 md:px-12 pb-24 max-w-7xl mx-auto">
+
+        <header class="mb-14 reveal text-center">
+            <span class="text-[10px] uppercase tracking-[0.5em] text-gray-500 block mb-4">Полный каталог</span>
+            <h1 class="text-4xl md:text-7xl font-black tracking-tighter uppercase leading-none mb-6">
+                Все <span class="text-transparent" style="-webkit-text-stroke: 1px white;">работы</span>
+            </h1>
+            <p class="text-gray-500 max-w-2xl mx-auto text-xs md:text-sm leading-relaxed uppercase tracking-wider">
+                Единый архив полотен из выставок «Эти холсты топило / Эти холсты горели» и «Инструкция по сборке молчания».
+            </p>
+        </header>
+
+        <!-- Панель поиска и фильтров -->
+        <section class="mb-12 space-y-6 reveal">
+            <!-- Поиск -->
+            <div class="relative max-w-xl mx-auto">
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="ПОИСК ПО НАЗВАНИЮ ИЛИ ОПИСАНИЮ..."
+                    class="w-full bg-[#111111] border border-white/10 rounded-full py-3.5 pl-6 pr-12 text-xs uppercase tracking-widest text-white placeholder-gray-600 focus:outline-none focus:border-white/40 transition"
+                >
+                <button id="clearSearch" class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white text-xs uppercase tracking-widest px-2 py-1">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Фильтры -->
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4 pt-2 border-t border-white/5">
+                <!-- Фильтр по выставкам -->
+                <div class="flex flex-wrap justify-center gap-2" id="exhibitionFilters">
+                    <button class="filter-btn active" data-exhibition="all">Все выставки</button>
+                    <button class="filter-btn" data-exhibition="holsty">Эти холсты топило / горели</button>
+                    <button class="filter-btn" data-exhibition="silence">Инструкция по сборке молчания</button>
+                </div>
+
+                <!-- Фильтр по статусу -->
+                <div class="flex flex-wrap justify-center gap-2" id="statusFilters">
+                    <button class="filter-btn active" data-status="all">Все статусы</button>
+                    <button class="filter-btn" data-status="sold">Продано</button>
+                    <button class="filter-btn" data-status="lost">Утрачено</button>
+                </div>
+            </div>
+
+            <!-- Счётчик -->
+            <div class="text-center md:text-right">
+                <span id="resultsCount" class="text-[10px] uppercase tracking-[0.25em] text-gray-500"></span>
+            </div>
+        </section>
+
+        <!-- Сетка галереи -->
+        <div class="gallery-grid" id="galleryContainer"></div>
+
+        <!-- Пустое состояние -->
+        <div id="emptyState" class="hidden py-24 text-center">
+            <p class="text-xs uppercase tracking-[0.3em] text-gray-500 mb-4">По вашему запросу ничего не найдено</p>
+            <button id="resetFiltersBtn" class="filter-btn">Сбросить фильтры</button>
+        </div>
+
+        <footer class="mt-24 md:mt-32 pt-12 border-t border-white/10 flex flex-col items-center text-center gap-8 reveal">
+            <div class="flex flex-col items-center gap-2">
+                <p class="text-[10px] md:text-sm text-gray-500 uppercase tracking-widest">
+                    © <span id="current-year">2026</span> ВЛАДИСЛАВ НОЖИКОВ
+                </p>
+                <a href="privacy" class="text-[10px] text-gray-500 uppercase tracking-widest hover:text-white transition border-b border-transparent hover:border-white w-fit mt-2 pb-0.5">
+                    Политика конфиденциальности
+                </a>
+            </div>
+        </footer>
+
+        <!-- Всплывашка-нож (Cookie) -->
+        <div id="cookie-knife" class="fixed bottom-6 left-1/2 z-[9999] flex items-center transition-all duration-1000 transform -translate-x-1/2 translate-y-40 opacity-0 drop-shadow-2xl">
+            <div class="relative h-12 md:h-14 bg-[#111111] border border-white/10 border-r-0 flex items-center justify-end pr-4 md:pr-6 pl-14 md:pl-16 w-[220px] sm:w-[260px] md:w-[320px]"
+                 style="border-bottom-left-radius: 120px 100%; border-top-left-radius: 0;">
+                <div class="relative z-10 flex items-center justify-end w-full">
+                    <p class="text-[8px] md:text-[10px] text-gray-400 uppercase tracking-widest leading-tight text-right">
+                        Мы собираем <span class="text-white font-bold">Cookie</span><br>
+                        <a href="privacy" class="underline hover:text-white transition">Политика</a>
+                    </p>
+                </div>
+            </div>
+            <div class="h-14 w-1.5 md:h-16 md:w-1.5 bg-neutral-600 rounded-sm relative z-10 pointer-events-none shadow-sm"></div>
+            <button id="accept-cookie-btn" class="h-12 w-auto md:h-14 bg-[#1a1a1a] rounded-r-md border border-white/10 border-l-0 flex items-center justify-center relative px-4 md:px-6 hover:bg-white hover:text-black hover:border-white transition-colors cursor-pointer group">
+                <span class="text-[8px] md:text-[10px] font-bold uppercase text-white group-hover:text-black transition-colors whitespace-nowrap z-20 relative">
+                    Принять
+                </span>
+            </button>
+        </div>
+    </main>
+
+    <!-- Модальное окно -->
+    <div id="modal">
+        <div class="modal-close" id="closeBtn"></div>
+        <img id="modalImg" src="" alt="Full view" oncontextmenu="return false;" ondragstart="return false;">
+        <div class="modal-caption">
+            <span class="modal-title" id="modalTitle"></span>
+            <div class="modal-meta" id="modalMeta"></div>
+            <p class="modal-description" id="modalDescription"></p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+
+        const exhibitionNames = {
+            holsty: "Эти холсты топило / Эти холсты горели",
+            silence: "Инструкция по сборке молчания"
+        };
+
+        /**
+         * КАТАЛОГ РАБОТ
+         * status: "sold" — Продано | "lost" — Утрачено | null — без статуса
+         */
+        const artworks = [
+            // =========================================================
+            // 1. ВЫСТАВКА «ЭТИ ХОЛСТЫ ТОПИЛО / ЭТИ ХОЛСТЫ ГОРЕЛИ»
+            // =========================================================
+            { id: 40, title: "Свет за шторой", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 38, title: "Лес", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 41, title: "Весна", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 37, title: "Птица", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 39, title: "Бассейн", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 45, title: "Колобок", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 34, title: "Багряно-красная точка", exhibitions: ["holsty", "silence"], status: null, description: "Визуальный крик, сжатый в пиксель. Концентрация цвета такой интенсивности, что она оглушает зрение, создавая эффект вакуума вокруг." },
+            { id: 27, title: "Автопортрет", exhibitions: ["holsty", "silence"], status: null, description: "Разговор с зеркалом без слов. Встреча с создателем собственной тишины лицом к лицу. Исследование того, кто именно молчит внутри." },
+            { id: 64, title: "Девять позиций", subtitle: "Состояние II · Эти холсты", exhibitions: ["holsty"], status: null, description: "Второе состояние полотна, представленное на выставке «Эти холсты топило / Эти холсты горели»." },
+            { id: 33, title: "Без названия", exhibitions: ["holsty", "silence"], status: null, description: "Абсолютная абстракция. Отказ от именования как высшая форма молчания. Пространство, где зрителю не навязывают смыслы, оставляя его наедине с образом." },
+            { id: 48, title: "Пертурбации", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 47, title: "Линия жизни", exhibitions: ["holsty"], status: "sold", description: "Подарок." },
+            { id: 46, title: "Да будь он проклят", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 44, title: "Над замком", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 43, title: "Поражение", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 42, title: "Улетели на восходе", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 31, title: "Появился", exhibitions: ["holsty", "silence"], status: null, description: "Внезапное нарушение пустоты. Возникновение объекта там, где только что ничего не было. Визуальный хлопок, фиксирующий момент присутствия." },
+            { id: 32, title: "Упал", exhibitions: ["holsty", "silence"], status: null, description: "Тишина после удара. Момент, когда движение прекратилось, и пыль медленно оседает. Фиксация краха и наступившего за ним штиля." },
+            { id: 49, title: "Осадок", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 50, title: "Угол падения", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 51, title: "Фаза окисления", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 52, title: "Смещение", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 53, title: "Пару процентов", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 54, title: "Инерция", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 55, title: "Инвентарный номер", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 56, title: "Внешнее воздействие", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 57, title: "Исходное состояние", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 58, title: "Предел прочности", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 59, title: "Остаточное напряжение", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 60, title: "Периферия", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 61, title: "Плоскость", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 62, title: "Изоляция", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 63, title: "Побочный эффект", exhibitions: ["holsty"], status: null, description: "" },
+            { id: 65, title: "Сварка", exhibitions: ["holsty"], status: null, description: "" },
+
+            // =========================================================
+            // ДОБАВЛЕННЫЕ РАБОТЫ (66–70)
+            // =========================================================
+            { id: 66, title: "366.", exhibitions: [], status: null, description: "" },
+            { id: 67, title: "Увы и ах", exhibitions: [], status: null, description: "" },
+            { id: 68, title: "Передвигая вещи", exhibitions: [], status: null, description: "" },
+            { id: 69, title: "С пожеланиями", exhibitions: [], status: "sold", description: "" },
+            { id: 70, title: "В библиотеке", exhibitions: [], status: null, description: "" },
+
+            // =========================================================
+            // 2. ВЫСТАВКА «ИНСТРУКЦИЯ ПО СБОРКЕ МОЛЧАНИЯ»
+            // =========================================================
+            { id: 2, title: "Инструкция по сборке молчания", exhibitions: ["silence"], status: null, description: "Техническая карта невыразимого. Схематичное руководство о том, как из хаоса мыслей и обрывков шума сконструировать идеальную пустоту. Чертеж внутреннего равновесия." },
+            { id: 4, title: "Собранное молчание", exhibitions: ["silence"], status: "lost", description: "Конечный результат. Монолитная структура, готовая к эксплуатации. Статичное состояние, в котором больше нет лишних деталей — только плотная, осязаемая тишина." },
+            { id: 5, title: "Вашими поцелуями", exhibitions: ["silence"], status: null, description: "Герметизация звука через близость. Момент, когда физическое касание становится заглушкой для слов, а коммуникация переходит на тактильный, беззвучный уровень." },
+            { id: 1, title: "Девять позиций", subtitle: "Состояние I · Сборка молчания", exhibitions: ["silence"], status: null, description: "Первое состояние полотна. Исследование геометрии покоя. Девять различных ракурсов, с которых можно наблюдать за отсутствием звука, не нарушая его целостности. Каждый элемент — это фиксированная точка, где диалог уступает место форме." },
+            { id: 6, title: "Не жаль", exhibitions: ["silence"], status: null, description: "Тишина принятия и отпускания. Отсутствие претензий и оправданий создает вакуум, в котором эмоции не звенят, а растворяются. Спокойное созерцание неизбежного." },
+            { id: 26, title: "Быть хорошим молодым парнем", exhibitions: ["silence"], status: null, description: "Тишина соответствия ожиданиям. Подавление собственного голоса ради одобрения. Портрет смирения и удобства для окружающих." },
+            { id: 7, title: "Do not cover", exhibitions: ["silence"], status: null, description: "Призыв к прозрачности. Не накрывать тишину смыслами, не прятать пустоту за декорациями. Оставить пространство оголенным, позволяя ему звучать своим собственным отсутствием звука." },
+            { id: 28, title: "Три богатыря", exhibitions: ["silence"], status: null, description: "Монументальное спокойствие силы. Неподвижные стражи, чье присутствие ощущается физически без единого звука. Уверенность, которой не нужно заявлять о себе громко." },
+            { id: 3, title: "Сборка молчания", exhibitions: ["silence"], status: null, description: "Процесс в динамике. Механическое соединение разрозненных мгновений тишины в единый механизм. Визуализация усилия, необходимого для того, чтобы остановить внутренний монолог." },
+            { id: 29, title: "Мужик на светофоре", exhibitions: ["silence"], status: null, description: "Вынужденная пауза. Зависание между прошлым и будущим, между красным и зеленым. Городской дзен в ожидании разрешения на движение." },
+            { id: 8, title: "Сапог", exhibitions: ["silence"], status: null, description: "Тяжелая поступь беззвучия. Объект, созданный для шума шагов, застыл в моменте покоя. Гравитация тишины, прижимающая к земле." },
+            { id: 9, title: "Шестёрка", exhibitions: ["silence"], status: null, description: "Молчание второстепенного. Быть фоном, быть незаметным, быть вне основного фокуса внимания. Тихий свидетель событий, не имеющий права голоса, но создающий контекст." },
+            { id: 10, title: "Вижу", exhibitions: ["silence"], status: null, description: "Акт чистого наблюдения. Глаза воспринимают мир без необходимости его комментировать. Взгляд, который поглощает образы, не возвращая обратно ни слова." },
+            { id: 11, title: "Потеря себя", exhibitions: ["silence"], status: null, description: "Растворение в белом шуме. Момент, когда собственное «я» становится настолько тихим, что сливается с окружающим пространством, теряя очертания и голос." },
+            { id: 12, title: "В ее глазах", exhibitions: ["silence"], status: null, description: "Омут несказанного. Глубина взгляда, в которой тонут любые вербальные конструкции. Диалог, происходящий без участия речи, на уровне интуитивного понимания." },
+            { id: 13, title: "Развитие", exhibitions: ["silence"], status: null, description: "Беззвучный рост. Эволюция формы, происходящая скрыто от глаз. Медленное, почти растительное движение вперед, которое можно заметить только в статике." },
+            { id: 14, title: "Референс", exhibitions: ["silence"], status: null, description: "Исходная точка эха. Первоисточник, с которого началась копия, но который сам по себе нем. Обращение к памяти, где образы хранятся в безмолвном архиве." },
+            { id: 15, title: "Туман над Янцзы", exhibitions: ["silence"], status: null, description: "Природная звукоизоляция. Влага и воздух, скрадывающие очертания и звуки. Пейзаж, укутанный в вату, где крик гаснет, не пролетев и метра." },
+            { id: 16, title: "Ночные часы", exhibitions: ["silence"], status: null, description: "Время, когда город замолкает, уступая место внутреннему гулу. Одиночество бессонницы, когда тишина звенит в ушах и становится самым громким собеседником." },
+            { id: 17, title: "Прибой", exhibitions: ["silence"], status: null, description: "Ритмичный белый шум, стирающий мысли. Монотонность, работающая как ластик для сознания. Грохот воды, создающий парадоксальное ощущение абсолютной тишины." },
+            { id: 18, title: "Угол", exhibitions: ["silence"], status: null, description: "Архитектура замкнутости. Тупик, в котором звук отражается сам от себя и затихает. Место для добровольной изоляции и концентрации." },
+            { id: 19, title: "На танцполе", exhibitions: ["silence"], status: null, description: "Одиночество в толпе. Внешняя громкость и ритм, контрастирующие с внутренней немотой. Тело движется в такт, пока разум строит звуконепроницаемую стену." },
+            { id: 20, title: "Четыре", exhibitions: ["silence"], status: null, description: "Устойчивость и баланс. Тишина, стоящая на четырех опорах. Квадратная, прочная структура, не допускающая колебаний и лишних вибраций." },
+            { id: 21, title: "Работа бывает и такой", exhibitions: ["silence"], status: null, description: "Рутина безмолвия. Монотонный труд, требующий отключения эмоций. Механическое действие, превращающее человека в функцию, лишенную голоса." },
+            { id: 22, title: "Три кадра", exhibitions: ["silence"], status: null, description: "Фрагментация времени. Три вырезанных мгновения, вырванных из потока жизни и лишенных звукового сопровождения. Пауза, поставленная на повтор." },
+            { id: 23, title: "Очаровательно", exhibitions: ["silence"], status: null, description: "Глянцевая поверхность тишины. Вежливая маска, за которой скрывается пустота. Социальный ритуал, не требующий искренности, только красивой формы." },
+            { id: 24, title: "Генезис", exhibitions: ["silence"], status: null, description: "Тишина перед началом времен. Секунда до взрыва, до первого слова, до появления смысла. Потенциальная энергия, сжатая в точку абсолютного покоя." },
+            { id: 25, title: "Друг", exhibitions: ["silence"], status: "sold", description: "Комфортное молчание вдвоем. Присутствие, не требующее заполнения пауз. Взаимопонимание, при котором слова становятся избыточным шумом." },
+            { id: 30, title: "Статуя свободы", exhibitions: ["silence"], status: null, description: "Символ, застывший в камне. Идеал, который молча взирает на суету вокруг. Холодное величие, не вступающее в диалог с наблюдателем." },
+            { id: 35, title: "Бровь", exhibitions: ["silence"], status: null, description: "Мимический жест скепсиса. Одно движение, заменяющее тысячу слов сомнения. Тихий знак, меняющий весь контекст происходящего." },
+            { id: 36, title: "Дома", exhibitions: ["silence"], status: null, description: "Убежище тишины. Конечная точка маршрута, где можно снять защитные барьеры. Пространство, где молчание становится не инструментом, а естественной средой обитания." }
+        ];
+
+        // Состояние фильтров
+        let state = {
+            search: "",
+            exhibition: "all",
+            status: "all"
+        };
+
+        const container = document.getElementById('galleryContainer');
+        const emptyState = document.getElementById('emptyState');
+        const resultsCount = document.getElementById('resultsCount');
+        const searchInput = document.getElementById('searchInput');
+        const clearSearch = document.getElementById('clearSearch');
+
+        function renderGallery() {
+            const query = state.search.trim().toLowerCase();
+
+            const filtered = artworks.filter(art => {
+                const matchesExhibition = state.exhibition === "all" || art.exhibitions.includes(state.exhibition);
+                const matchesStatus = state.status === "all" || art.status === state.status;
+                const matchesSearch = !query ||
+                    art.title.toLowerCase().includes(query) ||
+                    (art.subtitle && art.subtitle.toLowerCase().includes(query)) ||
+                    (art.description && art.description.toLowerCase().includes(query));
+
+                return matchesExhibition && matchesStatus && matchesSearch;
+            });
+
+            container.innerHTML = "";
+            resultsCount.textContent = `Показано работ: ${filtered.length}`;
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(art => {
+                const card = document.createElement('div');
+                card.className = 'art-card reveal active';
+
+                let badgeHTML = "";
+                if (art.status === "sold") {
+                    badgeHTML = `<span class="status-badge status-sold">Продано</span>`;
+                } else if (art.status === "lost") {
+                    badgeHTML = `<span class="status-badge status-lost">Утрачено</span>`;
+                }
+
+                const subtitleHTML = art.subtitle
+                    ? `<span class="block text-[9px] uppercase tracking-widest text-gray-400 mt-1">${art.subtitle}</span>`
+                    : "";
+
+                card.innerHTML = `
+                    ${badgeHTML}
+                    <img src="artworks/${art.id}.jpg" alt="${art.title}" loading="lazy" oncontextmenu="return false;" ondragstart="return false;">
+                    <div class="art-info">
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-white">${art.title}</span>
+                        ${subtitleHTML}
+                    </div>
+                `;
+
+                card.onclick = () => openModal(art);
+                container.appendChild(card);
+            });
+        }
+
+        // Поиск
+        searchInput.addEventListener('input', (e) => {
+            state.search = e.target.value;
+            clearSearch.classList.toggle('hidden', !state.search);
+            renderGallery();
+        });
+
+        clearSearch.addEventListener('click', () => {
+            searchInput.value = "";
+            state.search = "";
+            clearSearch.classList.add('hidden');
+            renderGallery();
+        });
+
+        // Фильтр выставок
+        document.querySelectorAll('#exhibitionFilters .filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#exhibitionFilters .filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.exhibition = btn.dataset.exhibition;
+                renderGallery();
+            });
+        });
+
+        // Фильтр статусов
+        document.querySelectorAll('#statusFilters .filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#statusFilters .filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.status = btn.dataset.status;
+                renderGallery();
+            });
+        });
+
+        // Сброс всех фильтров
+        document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+            state = { search: "", exhibition: "all", status: "all" };
+            searchInput.value = "";
+            clearSearch.classList.add('hidden');
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('[data-exhibition="all"]').classList.add('active');
+            document.querySelector('[data-status="all"]').classList.add('active');
+            renderGallery();
+        });
+
+        // Модальное окно
+        const modal = document.getElementById('modal');
+        const modalImg = document.getElementById('modalImg');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMeta = document.getElementById('modalMeta');
+        const modalDescription = document.getElementById('modalDescription');
+        const closeBtn = document.getElementById('closeBtn');
+
+        function openModal(art) {
+            modalImg.src = `artworks/${art.id}.jpg`;
+            modalTitle.innerText = art.subtitle ? `«${art.title}» (${art.subtitle})` : `«${art.title}»`;
+            modalDescription.innerText = art.description || "";
+
+            let metaHTML = art.exhibitions
+                .map(ex => `<span class="modal-tag">${exhibitionNames[ex]}</span>`)
+                .join("");
+
+            if (art.status === "sold") {
+                metaHTML += `<span class="modal-tag bg-white text-black font-bold border-white">Продано</span>`;
+            } else if (art.status === "lost") {
+                metaHTML += `<span class="modal-tag bg-red-900/80 text-red-200 border-red-400/40 font-bold">Утрачено</span>`;
+            }
+
+            modalMeta.innerHTML = metaHTML;
+            modal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        closeBtn.onclick = (e) => { e.stopPropagation(); closeModal(); };
+        modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+        // Cookie-нож
+        document.addEventListener('DOMContentLoaded', () => {
+            const cookieKnife = document.getElementById('cookie-knife');
+            const acceptBtn = document.getElementById('accept-cookie-btn');
+
+            if (!localStorage.getItem('cookieAccepted')) {
+                setTimeout(() => {
+                    cookieKnife.classList.remove('translate-y-40', 'opacity-0');
+                    cookieKnife.classList.add('translate-y-0', 'opacity-100');
+                }, 2500);
+            }
+
+            acceptBtn.addEventListener('click', () => {
+                localStorage.setItem('cookieAccepted', 'true');
+                cookieKnife.classList.remove('translate-y-0', 'opacity-100');
+                cookieKnife.classList.add('translate-y-40', 'opacity-0');
+            });
+        });
+
+        // Инициализация
+        renderGallery();
+
+        window.onload = () => {
+            setTimeout(() => {
+                document.body.classList.add('loaded');
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) entry.target.classList.add('active');
+                    });
+                }, { threshold: 0.1 });
+                document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+            }, 500);
+        };
+    </script>
+</body>
+</html>
