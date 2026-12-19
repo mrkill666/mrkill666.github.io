@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Databend Lab | Владислав Ножиков</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter (300, 400, 700, 900) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet" />
+
+  <!-- Real MP3 Encoder (lamejs) via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+
+  <style>
+    /* =========================================
+       ДИЗАЙН-СИСТЕМА MuжicLab
+       ========================================= */
+    :root {
+      --bg-color: #050505;
+      --card-bg: #111111;
+      --accent-color: #ffffff;
+      --orange-accent: #f97316;
+      --border-light: rgba(255, 255, 255, 0.05);
+      --border-hover: rgba(255, 255, 255, 0.15);
+      --font-main: 'Inter', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--accent-color);
+      font-family: var(--font-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Фирменная зернистость фона */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: url('https://grainy-gradients.vercel.app/noise.svg');
+      opacity: 0.05;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Карточки интерфейса */
+    .lab-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-light);
+      border-radius: 24px;
+      transition: border-color 0.3s ease, background 0.3s ease;
+    }
+
+    .lab-card:hover {
+      border-color: var(--border-hover);
+    }
+
+    /* Кнопки-пилюли в стиле .filter-btn */
+    .filter-btn {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 700;
+      padding: 0.65rem 1.15rem;
+      border: 1px solid var(--border-light);
+      border-radius: 9999px;
+      color: #888888;
+      background: rgba(17, 17, 17, 0.7);
+      transition: all 0.25s ease;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+
+    @media (min-width: 768px) {
+      .filter-btn {
+        font-size: 11px;
+      }
+    }
+
+    .filter-btn:hover {
+      color: var(--accent-color);
+      border-color: var(--border-hover);
+      background: #161616;
+    }
+
+    .filter-btn.active {
+      color: #000000;
+      background: var(--accent-color);
+      border-color: var(--accent-color);
+    }
+
+    /* Минималистичные ползунки */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.1);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #050505;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      background: var(--orange-accent);
+    }
+
+    input[type="range"].range-orange::-webkit-slider-thumb {
+      background: var(--orange-accent);
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.45);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #050505;
+      cursor: pointer;
+    }
+
+    input[type="range"].range-orange::-moz-range-thumb {
+      background: var(--orange-accent);
+    }
+
+    /* Кастомные селекты */
+    .lab-select {
+      background-color: #0a0a0a;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 12px;
+      padding: 0.55rem 0.75rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .lab-select:focus {
+      border-color: var(--orange-accent);
+    }
+
+    /* Кастомный чекбокс */
+    .lab-check {
+      accent-color: #f97316;
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    /* Сравнение До / После */
+    .compare-container {
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .compare-overlay {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .compare-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #f97316;
+      cursor: ew-resize;
+      z-index: 20;
+    }
+
+    .compare-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      background: #050505;
+      border: 2px solid #f97316;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.35);
+    }
+
+    .lab-tag {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 700;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#f97316]/30 selection:text-white">
+
+  <!-- Фиксированная навигация MuжicLab -->
+  <nav class="fixed top-0 left-0 w-full p-6 md:p-8 flex justify-between items-center z-50 mix-blend-difference">
+    <a href="../index" class="font-black text-sm md:text-base uppercase tracking-widest hover:opacity-50 transition whitespace-nowrap">
+      Владислав Ножиков
+    </a>
+    <div class="flex space-x-4 md:space-x-8 font-medium text-[10px] md:text-sm uppercase tracking-widest">
+      <a href="./" class="hover:opacity-50 transition whitespace-nowrap">← MuжicLab</a>
+      <a href="../index#work" class="hover:opacity-50 transition">Работы</a>
+      <a href="../index#art" class="hover:opacity-50 transition">Арт</a>
+    </div>
+  </nav>
+
+  <!-- Основной контейнер -->
+  <main class="pt-28 md:pt-32 px-4 sm:px-6 md:px-12 pb-20 max-w-7xl mx-auto relative z-10">
+
+    <!-- Шапка -->
+    <header class="mb-8 md:mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div>
+        <div class="lab-tag mb-2 flex items-center gap-2">
+          <span>Visual &amp; Sonic Lab / Сонификация</span>
+          <span class="text-white/20">•</span>
+          <span id="codecStatus" class="inline-flex items-center gap-1.5 text-gray-400">
+            <span id="codecDot" class="w-1.5 h-1.5 rounded-full bg-[#f97316] animate-pulse"></span>
+            <span id="codecText">LAME MP3 готов</span>
+          </span>
+        </div>
+        <h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tighter uppercase mb-3">
+          Data<span class="text-transparent" style="-webkit-text-stroke: 1px white;">bend</span> Lab
+        </h1>
+        <p class="text-sm sm:text-base md:text-lg text-gray-400 max-w-2xl leading-relaxed font-light">
+          Лаборатория сонификации и цифрового распада. Пропускай изображения через MP3-кодек и аудиоэффекты, превращая звук сжатия в визуальный глитч.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnLoadSample" class="filter-btn hover:text-white">
+          Тестовое фото
+        </button>
+        <button id="btnReset" class="filter-btn hover:text-white">
+          Сброс
+        </button>
+      </div>
+    </header>
+
+    <!-- Панель пресетов (pill-кнопки .filter-btn) -->
+    <section class="flex flex-wrap items-center gap-2 md:gap-2.5 mb-6">
+      <button data-preset="lightMp3" class="preset-btn filter-btn">Лёгкий MP3</button>
+      <button data-preset="brokenRadio" class="preset-btn filter-btn">Сломанный радиоприёмник</button>
+      <button data-preset="audacityEcho" class="preset-btn filter-btn">Audacity Echo</button>
+      <button data-preset="acidDecay" class="preset-btn filter-btn">Кислотный распад</button>
+      <button data-preset="hardDatabend" class="preset-btn filter-btn">Жёсткий Databend</button>
+      <button id="btnRandom" class="ml-auto px-5 py-2.5 rounded-full text-[10px] md:text-xs font-bold uppercase tracking-widest bg-[#f97316] text-black hover:bg-orange-400 transition cursor-pointer">
+        Случайный глитч
+      </button>
+    </section>
+
+    <!-- Рабочая сетка (Bento Layout) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ЛЕВАЯ КОЛОНКА: Превью, Осциллограмма, Аудиоплеер, Экспорт -->
+      <div class="lg:col-span-7 xl:col-span-8 flex flex-col gap-6">
+
+        <!-- Карточка холста и сравнения -->
+        <div class="lab-card p-4 sm:p-6 flex flex-col gap-4">
+          <!-- Верхняя панель холста -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5">
+              <button id="viewSplit" class="view-btn filter-btn active !py-1.5 !px-3.5">До / После</button>
+              <button id="viewAfter" class="view-btn filter-btn !py-1.5 !px-3.5">После</button>
+              <button id="viewBefore" class="view-btn filter-btn !py-1.5 !px-3.5">До</button>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <span id="imgMeta" class="lab-tag text-gray-500 hidden sm:inline">Нет файла</span>
+              <label for="fileInput" class="filter-btn !py-1.5 !px-4 !text-white !border-white/15 hover:!bg-white hover:!text-black">
+                Выбрать файл
+              </label>
+              <input id="fileInput" type="file" accept="image/*" class="hidden" />
+            </div>
+          </div>
+
+          <!-- Область Dropzone / Изображения -->
+          <div id="dropZone" class="relative min-h-[320px] sm:min-h-[450px] rounded-2xl border border-dashed border-white/10 bg-[#070707] flex items-center justify-center overflow-hidden transition-colors">
+
+            <!-- Пустое состояние -->
+            <div id="emptyState" class="text-center p-8 max-w-md">
+              <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-[#111111] border border-white/10 flex items-center justify-center text-[#f97316]">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                </svg>
+              </div>
+              <p class="text-sm font-bold uppercase tracking-wider text-white mb-1.5">Перетащи изображение сюда</p>
+              <p class="text-xs text-gray-500 mb-6 leading-relaxed">PNG, JPEG или WebP. Вся обработка происходит локально в твоём браузере.</p>
+              <button id="btnEmptySample" class="px-6 py-3 rounded-full text-[11px] font-bold uppercase tracking-widest bg-white text-black hover:bg-[#f97316] hover:text-black transition cursor-pointer">
+                Загрузить тестовое фото
+              </button>
+            </div>
+
+            <!-- Интерактивное сравнение До / После -->
+            <div id="compareContainer" class="compare-container hidden w-full flex items-center justify-center">
+              <img id="imgAfter" alt="После глитча" class="block max-w-full max-h-[64vh] w-auto h-auto object-contain select-none pointer-events-none" />
+
+              <div id="compareOverlay" class="compare-overlay flex items-center justify-center pointer-events-none">
+                <img id="imgBefore" alt="Оригинал" class="block max-w-full max-h-[64vh] w-auto h-auto object-contain select-none" />
+              </div>
+
+              <span id="labelBefore" class="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-black/75 border border-white/10 text-[9px] font-bold uppercase tracking-widest text-gray-300 pointer-events-none">До</span>
+              <span id="labelAfter" class="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-black/75 border border-[#f97316]/50 text-[9px] font-bold uppercase tracking-widest text-[#f97316] pointer-events-none">После</span>
+
+              <div id="compareHandle" class="compare-handle" style="left: 50%;">
+                <div class="compare-knob">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-3 3 3 3m8-6l3 3-3 3" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Оверлей обработки -->
+            <div id="processingOverlay" class="hidden absolute inset-0 z-30 bg-[#050505]/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+              <div class="w-10 h-10 rounded-full border-2 border-white/10 border-t-[#f97316] animate-spin mb-4"></div>
+              <p id="statusTitle" class="text-xs font-bold uppercase tracking-widest text-white mb-1">Кодирование в MP3</p>
+              <p id="statusDetail" class="text-[11px] text-gray-400">Подготовка PCM-потока</p>
+              <div class="w-52 h-1 bg-white/10 rounded-full overflow-hidden mt-4">
+                <div id="progressBar" class="h-full bg-[#f97316] transition-all duration-150" style="width: 15%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Осциллограмма звука картинки + Метаданные -->
+          <div class="rounded-2xl bg-[#0a0a0a] border border-white/5 p-3.5 sm:p-4 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="lab-tag">Осциллограмма звука картинки</span>
+              <div class="flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                <span>MP3: <strong id="metaMp3Size" class="text-white">—</strong></span>
+                <span class="text-white/15">|</span>
+                <span>Битрейт: <strong id="metaBitrate" class="text-[#f97316]">—</strong></span>
+                <span class="text-white/15">|</span>
+                <span>Рендер: <strong id="metaTime" class="text-white">—</strong></span>
+              </div>
+            </div>
+            <canvas id="waveCanvas" class="w-full h-14 rounded-xl bg-[#050505] border border-white/5 block"></canvas>
+          </div>
+
+          <!-- Панель аудиоплеера и скачивания -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button id="btnPlayAudio" disabled class="flex items-center justify-center gap-2 py-3 px-4 rounded-full text-[11px] font-bold uppercase tracking-widest bg-[#181818] hover:bg-[#222222] disabled:opacity-30 disabled:cursor-not-allowed border border-white/10 text-white transition cursor-pointer">
+              <span id="playIcon" class="text-[#f97316]">▶</span>
+              <span id="playText">Слушать звук (20%)</span>
+            </button>
+
+            <button id="btnDownloadJpg" disabled class="flex items-center justify-center gap-2 py-3 px-4 rounded-full text-[11px] font-bold uppercase tracking-widest bg-white text-black hover:bg-[#f97316] disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer">
+              <span>↓</span> Скачать .JPG
+            </button>
+
+            <button id="btnDownloadMp3" disabled class="flex items-center justify-center gap-2 py-3 px-4 rounded-full text-[11px] font-bold uppercase tracking-widest bg-[#181818] hover:border-[#f97316] hover:text-[#f97316] disabled:opacity-30 disabled:cursor-not-allowed border border-white/10 text-white transition cursor-pointer">
+              <span>↓</span> Скачать .MP3
+            </button>
+          </div>
+
+          <audio id="audioPlayer" class="hidden"></audio>
+        </div>
+      </div>
+
+      <!-- ПРАВАЯ КОЛОНКА: Модули управления -->
+      <aside class="lg:col-span-5 xl:col-span-4 flex flex-col gap-5">
+
+        <!-- Главная кнопка обработки -->
+        <button id="btnApply" class="w-full py-4 px-6 rounded-full font-black text-xs sm:text-sm uppercase tracking-widest bg-white text-black hover:bg-[#f97316] active:scale-[0.99] transition cursor-pointer">
+          Обработать изображение
+        </button>
+
+        <!-- Модуль 1: Сжатие MP3 -->
+        <div class="lab-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="lab-tag text-white">01 / MP3-Кодек</span>
+            <span class="lab-tag text-[#f97316]">Lossy</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block lab-tag mb-1.5">Битрейт (kbps)</label>
+              <select id="optBitrate" class="lab-select w-full">
+                <option value="8">8 kbps (экстрим)</option>
+                <option value="16" selected>16 kbps (жёстко)</option>
+                <option value="24">24 kbps</option>
+                <option value="32">32 kbps</option>
+                <option value="48">48 kbps</option>
+                <option value="64">64 kbps</option>
+                <option value="96">96 kbps</option>
+                <option value="128">128 kbps</option>
+                <option value="192">192 kbps</option>
+                <option value="320">320 kbps (мягко)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block lab-tag mb-1.5">Частота (Гц)</label>
+              <select id="optSampleRate" class="lab-select w-full">
+                <option value="8000">8000 Гц</option>
+                <option value="11025" selected>11025 Гц</option>
+                <option value="22050">22050 Гц</option>
+                <option value="44100">44100 Гц</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block lab-tag mb-1.5">Упаковка каналов</label>
+              <select id="optChannelMode" class="lab-select w-full">
+                <option value="interleaved" selected>RGB подряд</option>
+                <option value="planar">R | G | B раздельно</option>
+                <option value="ycbcr">YCbCr (Ч/Б + Цвет)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block lab-tag mb-1.5">Разрешение</label>
+              <select id="optResolution" class="lab-select w-full">
+                <option value="600" selected>600 px (быстро)</option>
+                <option value="1000">1000 px (баланс)</option>
+                <option value="0">Оригинал</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="lab-tag">Проходы сжатия</span>
+              <span id="valPasses" class="text-xs font-bold text-[#f97316]">1x</span>
+            </div>
+            <input id="optPasses" type="range" min="1" max="5" step="1" value="1" class="range-orange" />
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="lab-tag">Сдвиг фазы (Offset)</span>
+              <span id="valOffset" class="text-xs font-bold text-white">0</span>
+            </div>
+            <input id="optOffset" type="range" min="-4000" max="4000" step="10" value="0" />
+          </div>
+        </div>
+
+        <!-- Модуль 2: Аудио-эффекты (Audacity FX) -->
+        <div class="lab-card p-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <span class="lab-tag text-white">02 / Аудио-эффекты</span>
+            <span class="lab-tag">Audacity FX</span>
+          </div>
+
+          <!-- Эхо / Дилей -->
+          <div class="p-3 rounded-2xl bg-[#0a0a0a] border border-white/5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 text-xs font-bold text-white cursor-pointer">
+                <input id="fxEchoOn" type="checkbox" class="lab-check" />
+                Эхо / Дилей
+              </label>
+              <span id="valEcho" class="text-[10px] font-bold text-[#f97316]">45мс / 0.45</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <span class="block text-[9px] uppercase tracking-wider text-gray-500 mb-1">Задержка</span>
+                <input id="fxEchoDelay" type="range" min="5" max="250" value="45" />
+              </div>
+              <div>
+                <span class="block text-[9px] uppercase tracking-wider text-gray-500 mb-1">Затухание</span>
+                <input id="fxEchoDecay" type="range" min="0.1" max="0.9" step="0.05" value="0.45" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Биткрашер -->
+          <div class="p-3 rounded-2xl bg-[#0a0a0a] border border-white/5 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 text-xs font-bold text-white cursor-pointer">
+                <input id="fxCrushOn" type="checkbox" class="lab-check" />
+                Биткрашер
+              </label>
+              <span id="valCrush" class="text-[10px] font-bold text-[#f97316]">5 бит</span>
+            </div>
+            <input id="fxCrushBits" type="range" min="1" max="12" value="5" />
+          </div>
+
+          <!-- Дисторшн / Овердрайв -->
+          <div class="p-3 rounded-2xl bg-[#0a0a0a] border border-white/5 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 text-xs font-bold text-white cursor-pointer">
+                <input id="fxDistOn" type="checkbox" class="lab-check" />
+                Дисторшн / Овердрайв
+              </label>
+              <span id="valDist" class="text-[10px] font-bold text-[#f97316]">4.0x</span>
+            </div>
+            <input id="fxDistDrive" type="range" min="1.2" max="16" step="0.2" value="4" />
+          </div>
+
+          <!-- НЧ / ВЧ Фильтр -->
+          <div class="p-3 rounded-2xl bg-[#0a0a0a] border border-white/5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-white">Частотный фильтр</span>
+              <select id="fxFilterType" class="lab-select !py-1 !px-2.5 !text-[11px]">
+                <option value="off" selected>Выкл</option>
+                <option value="lowpass">НЧ (волны)</option>
+                <option value="highpass">ВЧ (контуры)</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-[9px] uppercase tracking-wider text-gray-500">Срез</span>
+              <input id="fxFilterCutoff" type="range" min="0.02" max="0.85" step="0.01" value="0.22" />
+              <span id="valFilter" class="text-[10px] font-bold text-gray-300 w-8 text-right">0.22</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Модуль 3: Финальный JPEG и Databend -->
+        <div class="lab-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="lab-tag text-white">03 / JPEG &amp; Databend</span>
+            <span class="lab-tag text-[#f97316]">FF DA Safe</span>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="lab-tag">Качество JPEG</span>
+              <span id="valJpgQuality" class="text-xs font-bold text-white">75%</span>
+            </div>
+            <input id="optJpgQuality" type="range" min="10" max="100" value="75" />
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="lab-tag">Повреждение байтов JPEG</span>
+              <span id="valJpgBend" class="text-xs font-bold text-[#f97316]">0 байт</span>
+            </div>
+            <input id="optJpgBend" type="range" min="0" max="80" value="0" class="range-orange" />
+            <p class="text-[10px] text-gray-500 mt-1.5 leading-relaxed">
+              Безопасная подмена байтов строго после маркера Start of Scan (FF DA) без поломки структуры файла.
+            </p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Футер MuжicLab -->
+  <footer class="mt-12 md:mt-20 pt-12 pb-12 border-t border-white/10 flex flex-col items-center text-center gap-8 relative z-10">
+    <div class="flex flex-col items-center gap-2">
+      <p class="text-[10px] md:text-sm text-gray-500 uppercase tracking-widest">
+        © <span id="current-year">2026</span> ВЛАДИСЛАВ НОЖИКОВ
+      </p>
+      <a href="../privacy" class="text-[10px] text-gray-500 uppercase tracking-widest hover:text-white transition border-b border-transparent hover:border-white w-fit mt-2 pb-0.5">
+        Политика конфиденциальности
+      </a>
+    </div>
+  </footer>
+
+  <!-- Всплывающее уведомление (Toast) -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 translate-y-24 opacity-0 transition-all duration-300 pointer-events-none bg-[#111111] border border-white/15 text-white px-5 py-3 rounded-full shadow-2xl text-[11px] font-bold uppercase tracking-widest flex items-center gap-2.5">
+    <span class="w-2 h-2 rounded-full bg-[#f97316]"></span>
+    <span id="toastMsg">Готово</span>
+  </div>
+
+  <!-- Скрытый рабочий холст -->
+  <canvas id="workCanvas" class="hidden"></canvas>
+
+  <script>
+    /**
+     * Databend Lab | Владислав Ножиков
+     * Полностью автономный пайплайн: Image -> PCM -> Audio FX -> MP3 (lamejs / DSP fallback) -> JPEG
+     */
+
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+
+    // =========================================================================
+    // 1. СОСТОЯНИЕ И DOM-ЭЛЕМЕНТЫ
+    // =========================================================================
+    const state = {
+      sourceImage: null,
+      origWidth: 0,
+      origHeight: 0,
+      beforeDataUrl: null,
+      afterBlobUrl: null,
+      afterBlob: null,
+      mp3BlobUrl: null,
+      mp3Blob: null,
+      isProcessing: false,
+      viewMode: 'split',
+      splitPercent: 50,
+      lameAvailable: typeof lamejs !== 'undefined' && typeof lamejs.Mp3Encoder === 'function',
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      dropZone: $('dropZone'),
+      fileInput: $('fileInput'),
+      emptyState: $('emptyState'),
+      compareContainer: $('compareContainer'),
+      compareOverlay: $('compareOverlay'),
+      compareHandle: $('compareHandle'),
+      imgBefore: $('imgBefore'),
+      imgAfter: $('imgAfter'),
+      labelBefore: $('labelBefore'),
+      labelAfter: $('labelAfter'),
+      processingOverlay: $('processingOverlay'),
+      statusTitle: $('statusTitle'),
+      statusDetail: $('statusDetail'),
+      progressBar: $('progressBar'),
+      imgMeta: $('imgMeta'),
+      codecDot: $('codecDot'),
+      codecText: $('codecText'),
+      waveCanvas: $('waveCanvas'),
+      metaMp3Size: $('metaMp3Size'),
+      metaBitrate: $('metaBitrate'),
+      metaTime: $('metaTime'),
+      workCanvas: $('workCanvas'),
+      audioPlayer: $('audioPlayer'),
+      btnApply: $('btnApply'),
+      btnLoadSample: $('btnLoadSample'),
+      btnEmptySample: $('btnEmptySample'),
+      btnReset: $('btnReset'),
+      btnRandom: $('btnRandom'),
+      btnPlayAudio: $('btnPlayAudio'),
+      playIcon: $('playIcon'),
+      playText: $('playText'),
+      btnDownloadJpg: $('btnDownloadJpg'),
+      btnDownloadMp3: $('btnDownloadMp3'),
+      toast: $('toast'),
+      toastMsg: $('toastMsg'),
+
+      // Параметры
+      optResolution: $('optResolution'),
+      optChannelMode: $('optChannelMode'),
+      optBitrate: $('optBitrate'),
+      optSampleRate: $('optSampleRate'),
+      optPasses: $('optPasses'),
+      optOffset: $('optOffset'),
+      fxEchoOn: $('fxEchoOn'),
+      fxEchoDelay: $('fxEchoDelay'),
+      fxEchoDecay: $('fxEchoDecay'),
+      fxCrushOn: $('fxCrushOn'),
+      fxCrushBits: $('fxCrushBits'),
+      fxDistOn: $('fxDistOn'),
+      fxDistDrive: $('fxDistDrive'),
+      fxFilterType: $('fxFilterType'),
+      fxFilterCutoff: $('fxFilterCutoff'),
+      optJpgQuality: $('optJpgQuality'),
+      optJpgBend: $('optJpgBend'),
+
+      // Индикаторы значений
+      valPasses: $('valPasses'),
+      valOffset: $('valOffset'),
+      valEcho: $('valEcho'),
+      valCrush: $('valCrush'),
+      valDist: $('valDist'),
+      valFilter: $('valFilter'),
+      valJpgQuality: $('valJpgQuality'),
+      valJpgBend: $('valJpgBend'),
+    };
+
+    if (!state.lameAvailable) {
+      els.codecDot.className = 'w-1.5 h-1.5 rounded-full bg-gray-400';
+      els.codecText.textContent = 'DSP-фоллбэк активен';
+    }
+
+    // =========================================================================
+    // 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ UI
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toastMsg.textContent = msg;
+      els.toast.classList.remove('translate-y-24', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.add('translate-y-24', 'opacity-0');
+      }, 2800);
+    }
+
+    function setProgress(title, detail, pct) {
+      els.statusTitle.textContent = title;
+      els.statusDetail.textContent = detail;
+      els.progressBar.style.width = `${pct}%`;
+    }
+
+    const nextTick = () => new Promise((r) => setTimeout(r, 16));
+
+    function updateReadouts() {
+      els.valPasses.textContent = `${els.optPasses.value}x`;
+      els.valOffset.textContent = `${els.optOffset.value > 0 ? '+' : ''}${els.optOffset.value}`;
+      els.valEcho.textContent = `${els.fxEchoDelay.value}мс / ${Number(els.fxEchoDecay.value).toFixed(2)}`;
+      els.valCrush.textContent = `${els.fxCrushBits.value} бит`;
+      els.valDist.textContent = `${Number(els.fxDistDrive.value).toFixed(1)}x`;
+      els.valFilter.textContent = Number(els.fxFilterCutoff.value).toFixed(2);
+      els.valJpgQuality.textContent = `${els.optJpgQuality.value}%`;
+      els.valJpgBend.textContent = `${els.optJpgBend.value} байт`;
+    }
+
+    [
+      els.optPasses, els.optOffset, els.fxEchoDelay, els.fxEchoDecay,
+      els.fxCrushBits, els.fxDistDrive, els.fxFilterCutoff,
+      els.optJpgQuality, els.optJpgBend
+    ].forEach((el) => el.addEventListener('input', updateReadouts));
+    updateReadouts();
+
+    function formatBytes(bytes) {
+      if (!bytes) return '—';
+      if (bytes < 1024) return `${bytes} Б`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} МБ`;
+    }
+
+    // Отрисовка осциллограммы звука картинки
+    function drawWaveform(pcm) {
+      const canvas = els.waveCanvas;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(200, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(48, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Центральная линия
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+
+      if (!pcm || pcm.length === 0) return;
+
+      const step = Math.max(1, Math.floor(pcm.length / w));
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+
+      for (let x = 0; x < w; x++) {
+        const start = x * step;
+        let min = 1;
+        let max = -1;
+        for (let j = 0; j < step && start + j < pcm.length; j += Math.max(1, Math.floor(step / 8))) {
+          const v = pcm[start + j];
+          if (v < min) min = v;
+          if (v > max) max = v;
+        }
+        const y1 = ((1 - max) / 2) * (h - 8) + 4;
+        const y2 = ((1 - min) / 2) * (h - 8) + 4;
+        ctx.moveTo(x, y1);
+        ctx.lineTo(x, y2);
+      }
+      ctx.stroke();
+    }
+
+    // =========================================================================
+    // 3. ГЕНЕРАТОР ТЕСТОВОГО ФОТО В СТИЛЕ MuжicLab
+    // =========================================================================
+    function generateSampleImage() {
+      const c = document.createElement('canvas');
+      c.width = 900;
+      c.height = 600;
+      const ctx = c.getContext('2d');
+
+      // Контрастный студийный градиент
+      const bg = ctx.createLinearGradient(0, 0, c.width, c.height);
+      bg.addColorStop(0, '#09090b');
+      bg.addColorStop(0.55, '#18181b');
+      bg.addColorStop(1, '#271206');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // Геометрическая сетка
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= c.width; x += 45) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, c.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= c.height; y += 45) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(c.width, y);
+        ctx.stroke();
+      }
+
+      // Яркий оранжевый круг-акцент
+      const rad = ctx.createRadialGradient(450, 260, 20, 450, 260, 170);
+      rad.addColorStop(0, '#fb923c');
+      rad.addColorStop(0.6, '#f97316');
+      rad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = rad;
+      ctx.beginPath();
+      ctx.arc(450, 260, 170, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Контрастные полосы для проявления MP3/RGB артефактов
+      const palette = ['#ffffff', '#f97316', '#ef4444', '#3b82f6', '#22c55e', '#a855f7', '#eab308'];
+      palette.forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(54 + i * 38, 48, 30, 56);
+      });
+
+      // Концентрические кольца
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 2;
+      [85, 130, 175].forEach((r) => {
+        ctx.beginPath();
+        ctx.arc(450, 260, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Крупная типографика
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 64px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DATABEND LAB', 450, 485);
+
+      ctx.fillStyle = '#f97316';
+      ctx.font = '700 18px Inter, sans-serif';
+      ctx.fillText('IMAGE → PCM 16-BIT → MP3 → JPEG', 450, 524);
+
+      const img = new Image();
+      img.onload = () => {
+        loadSourceImage(img, 'test_signal.png');
+        applyPreset('brokenRadio', true);
+      };
+      img.src = c.toDataURL('image/png');
+    }
+
+    // =========================================================================
+    // 4. ЗАГРУЗКА ИЗОБРАЖЕНИЯ И DRAG & DROP
+    // =========================================================================
+    function loadSourceImage(img, filename = 'image') {
+      state.sourceImage = img;
+      state.origWidth = img.naturalWidth || img.width;
+      state.origHeight = img.naturalHeight || img.height;
+
+      els.imgMeta.textContent = `${filename} • ${state.origWidth}×${state.origHeight}`;
+      els.emptyState.classList.add('hidden');
+      els.compareContainer.classList.remove('hidden');
+
+      const c = document.createElement('canvas');
+      c.width = state.origWidth;
+      c.height = state.origHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      state.beforeDataUrl = c.toDataURL('image/jpeg', 0.94);
+
+      els.imgBefore.src = state.beforeDataUrl;
+      els.imgAfter.src = state.beforeDataUrl;
+      updateCompareView();
+    }
+
+    function handleFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Выберите файл изображения');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          loadSourceImage(img, file.name);
+          runPipeline();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    els.fileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) handleFile(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach((ev) => {
+      els.dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        els.dropZone.classList.add('border-[#f97316]');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach((ev) => {
+      els.dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        els.dropZone.classList.remove('border-[#f97316]');
+      });
+    });
+
+    els.dropZone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files[0];
+      if (file) handleFile(file);
+    });
+
+    // =========================================================================
+    // 5. ИНТЕРАКТИВНОЕ СРАВНЕНИЕ ДО / ПОСЛЕ
+    // =========================================================================
+    function updateCompareView() {
+      if (state.viewMode === 'split') {
+        els.compareOverlay.style.clipPath = `inset(0 ${100 - state.splitPercent}% 0 0)`;
+        els.compareOverlay.classList.remove('hidden');
+        els.compareHandle.classList.remove('hidden');
+        els.compareHandle.style.left = `${state.splitPercent}%`;
+        els.labelBefore.classList.remove('hidden');
+        els.labelAfter.classList.remove('hidden');
+      } else if (state.viewMode === 'before') {
+        els.compareOverlay.style.clipPath = 'inset(0 0 0 0)';
+        els.compareOverlay.classList.remove('hidden');
+        els.compareHandle.classList.add('hidden');
+        els.labelBefore.classList.remove('hidden');
+        els.labelAfter.classList.add('hidden');
+      } else {
+        els.compareOverlay.classList.add('hidden');
+        els.compareHandle.classList.add('hidden');
+        els.labelBefore.classList.add('hidden');
+        els.labelAfter.classList.remove('hidden');
+      }
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      document.querySelectorAll('.view-btn').forEach((b) => b.classList.remove('active'));
+      const btn = mode === 'split' ? $('viewSplit') : mode === 'after' ? $('viewAfter') : $('viewBefore');
+      btn.classList.add('active');
+      updateCompareView();
+    }
+
+    $('viewSplit').addEventListener('click', () => setViewMode('split'));
+    $('viewAfter').addEventListener('click', () => setViewMode('after'));
+    $('viewBefore').addEventListener('click', () => setViewMode('before'));
+
+    let isDraggingSplit = false;
+    function updateSplitFromX(clientX) {
+      const rect = els.compareContainer.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      state.splitPercent = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+      updateCompareView();
+    }
+
+    els.compareContainer.addEventListener('pointerdown', (e) => {
+      if (state.viewMode !== 'split') return;
+      isDraggingSplit = true;
+      els.compareContainer.setPointerCapture(e.pointerId);
+      updateSplitFromX(e.clientX);
+    });
+
+    els.compareContainer.addEventListener('pointermove', (e) => {
+      if (!isDraggingSplit) return;
+      updateSplitFromX(e.clientX);
+    });
+
+    els.compareContainer.addEventListener('pointerup', () => {
+      isDraggingSplit = false;
+    });
+
+    // =========================================================================
+    // 6. УПАКОВКА ПИКСЕЛЕЙ В PCM И АУДИО-ЭФФЕКТЫ (DSP)
+    // =========================================================================
+    function pixelsToFloatPCM(rgba, mode) {
+      const count = rgba.length / 4;
+      const pcm = new Float32Array(count * 3);
+
+      if (mode === 'interleaved') {
+        for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+          pcm[j]     = (rgba[i]     - 128) / 128;
+          pcm[j + 1] = (rgba[i + 1] - 128) / 128;
+          pcm[j + 2] = (rgba[i + 2] - 128) / 128;
+        }
+      } else if (mode === 'planar') {
+        const gOff = count;
+        const bOff = count * 2;
+        for (let p = 0, i = 0; p < count; p++, i += 4) {
+          pcm[p]        = (rgba[i]     - 128) / 128;
+          pcm[gOff + p] = (rgba[i + 1] - 128) / 128;
+          pcm[bOff + p] = (rgba[i + 2] - 128) / 128;
+        }
+      } else {
+        const cbOff = count;
+        const crOff = count * 2;
+        for (let p = 0, i = 0; p < count; p++, i += 4) {
+          const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+          const y  = 0.299 * r + 0.587 * g + 0.114 * b;
+          const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+          const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+          pcm[p]         = (y  - 128) / 128;
+          pcm[cbOff + p] = (cb - 128) / 128;
+          pcm[crOff + p] = (cr - 128) / 128;
+        }
+      }
+      return pcm;
+    }
+
+    function floatPCMToPixels(pcm, rgbaOut, mode, offsetSamples) {
+      const count = rgbaOut.length / 4;
+      const len = pcm.length;
+
+      const sampleAt = (idx) => {
+        let pos = (idx + offsetSamples) % len;
+        if (pos < 0) pos += len;
+        return Math.max(0, Math.min(255, Math.round(pcm[pos] * 128 + 128)));
+      };
+
+      if (mode === 'interleaved') {
+        for (let p = 0, i = 0, j = 0; p < count; p++, i += 4, j += 3) {
+          rgbaOut[i]     = sampleAt(j);
+          rgbaOut[i + 1] = sampleAt(j + 1);
+          rgbaOut[i + 2] = sampleAt(j + 2);
+          rgbaOut[i + 3] = 255;
+        }
+      } else if (mode === 'planar') {
+        const gOff = count;
+        const bOff = count * 2;
+        for (let p = 0, i = 0; p < count; p++, i += 4) {
+          rgbaOut[i]     = sampleAt(p);
+          rgbaOut[i + 1] = sampleAt(gOff + p);
+          rgbaOut[i + 2] = sampleAt(bOff + p);
+          rgbaOut[i + 3] = 255;
+        }
+      } else {
+        const cbOff = count;
+        const crOff = count * 2;
+        for (let p = 0, i = 0; p < count; p++, i += 4) {
+          const y  = sampleAt(p);
+          const cb = sampleAt(cbOff + p) - 128;
+          const cr = sampleAt(crOff + p) - 128;
+          rgbaOut[i]     = Math.max(0, Math.min(255, Math.round(y + 1.402 * cr)));
+          rgbaOut[i + 1] = Math.max(0, Math.min(255, Math.round(y - 0.344136 * cb - 0.714136 * cr)));
+          rgbaOut[i + 2] = Math.max(0, Math.min(255, Math.round(y + 1.772 * cb)));
+          rgbaOut[i + 3] = 255;
+        }
+      }
+    }
+
+    function applyAudioFX(pcm, sampleRate) {
+      const len = pcm.length;
+
+      // 1. Эхо / Дилей
+      if (els.fxEchoOn.checked) {
+        const delayMs = Number(els.fxEchoDelay.value);
+        const decay = Number(els.fxEchoDecay.value);
+        const delaySamples = Math.max(1, Math.floor((delayMs / 1000) * sampleRate));
+        for (let i = delaySamples; i < len; i++) {
+          pcm[i] = Math.max(-1, Math.min(1, pcm[i] + pcm[i - delaySamples] * decay));
+        }
+      }
+
+      // 2. Биткрашер
+      if (els.fxCrushOn.checked) {
+        const bits = Number(els.fxCrushBits.value);
+        const levels = Math.pow(2, bits);
+        for (let i = 0; i < len; i++) {
+          pcm[i] = Math.round(pcm[i] * levels) / levels;
+        }
+      }
+
+      // 3. Дисторшн / Овердрайв
+      if (els.fxDistOn.checked) {
+        const drive = Number(els.fxDistDrive.value);
+        for (let i = 0; i < len; i++) {
+          pcm[i] = Math.tanh(pcm[i] * drive);
+        }
+      }
+
+      // 4. Частотный фильтр
+      const fType = els.fxFilterType.value;
+      if (fType !== 'off') {
+        const alpha = Number(els.fxFilterCutoff.value);
+        if (fType === 'lowpass') {
+          let prev = pcm[0] || 0;
+          for (let i = 1; i < len; i++) {
+            prev = prev + alpha * (pcm[i] - prev);
+            pcm[i] = prev;
+          }
+        } else if (fType === 'highpass') {
+          let prevOut = 0;
+          let prevIn = pcm[0] || 0;
+          const rc = 1 - alpha;
+          for (let i = 1; i < len; i++) {
+            const cur = pcm[i];
+            prevOut = rc * (prevOut + cur - prevIn);
+            prevIn = cur;
+            pcm[i] = Math.max(-1, Math.min(1, prevOut * 1.4));
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. РЕАЛЬНОЕ MP3 КОДИРОВАНИЕ / ДЕКОДИРОВАНИЕ (lamejs + DSP-фоллбэк)
+    // =========================================================================
+    function floatToInt16(floatArr) {
+      const out = new Int16Array(floatArr.length);
+      for (let i = 0; i < floatArr.length; i++) {
+        const s = Math.max(-1, Math.min(1, floatArr[i]));
+        out[i] = s < 0 ? s * 32768 : s * 32767;
+      }
+      return out;
+    }
+
+    async function encodeDecodeMP3(floatPCM, sampleRate, bitrate) {
+      if (state.lameAvailable) {
+        try {
+          const int16 = floatToInt16(floatPCM);
+          const encoder = new lamejs.Mp3Encoder(1, sampleRate, bitrate);
+          const blockSize = 1152;
+          const chunks = [];
+
+          for (let i = 0; i < int16.length; i += blockSize) {
+            const buf = encoder.encodeBuffer(int16.subarray(i, i + blockSize));
+            if (buf.length > 0) chunks.push(buf);
+          }
+          const flushBuf = encoder.flush();
+          if (flushBuf.length > 0) chunks.push(flushBuf);
+
+          let total = 0;
+          chunks.forEach((c) => (total += c.length));
+          const mp3Bytes = new Uint8Array(total);
+          let pos = 0;
+          chunks.forEach((c) => {
+            mp3Bytes.set(c, pos);
+            pos += c.length;
+          });
+
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AudioCtx({ sampleRate });
+          const decoded = await ctx.decodeAudioData(mp3Bytes.buffer.slice(0));
+          const decodedPCM = decoded.getChannelData(0);
+          await ctx.close();
+
+          const aligned = new Float32Array(floatPCM.length);
+          const padSkip = Math.min(576, Math.max(0, decodedPCM.length - floatPCM.length));
+          const ratio = (decodedPCM.length - padSkip) / floatPCM.length;
+
+          for (let i = 0; i < floatPCM.length; i++) {
+            const idx = Math.min(decodedPCM.length - 1, Math.floor(padSkip + i * ratio));
+            aligned[i] = decodedPCM[idx] || 0;
+          }
+
+          return {
+            pcm: aligned,
+            mp3Blob: new Blob([mp3Bytes], { type: 'audio/mpeg' }),
+            usedFallback: false,
+          };
+        } catch (err) {
+          console.warn('LAME fallback:', err);
+        }
+      }
+
+      // Встроенный DSP-фоллбэк (имитация MDCT/психоакустического квантования)
+      const sim = new Float32Array(floatPCM.length);
+      const block = Math.max(4, Math.round(128 / bitrate) * 4);
+      const levels = Math.max(4, Math.round(bitrate * 0.75));
+      const alpha = Math.min(0.95, Math.max(0.14, bitrate / 160));
+      let smooth = 0;
+      for (let i = 0; i < floatPCM.length; i++) {
+        smooth = smooth + alpha * (floatPCM[i] - smooth);
+        const q = Math.round(smooth * levels) / levels;
+        sim[i] = Math.max(-1, Math.min(1, q + (i % block === 0 ? (floatPCM[i] - q) * 0.35 : 0)));
+      }
+      return { pcm: sim, mp3Blob: null, usedFallback: true };
+    }
+
+    // =========================================================================
+    // 8. БЕЗОПАСНЫЙ JPEG DATABEND (ПОСЛЕ FF DA)
+    // =========================================================================
+    function databendJpegBytes(bytes, mutations) {
+      if (mutations <= 0) return bytes;
+      const out = new Uint8Array(bytes);
+
+      let sosIndex = -1;
+      for (let i = 0; i < out.length - 4; i++) {
+        if (out[i] === 0xFF && out[i + 1] === 0xDA) {
+          const headerLen = (out[i + 2] << 8) | out[i + 3];
+          sosIndex = i + 2 + headerLen;
+          break;
+        }
+      }
+
+      let eoiIndex = out.length - 2;
+      for (let i = out.length - 2; i > sosIndex; i--) {
+        if (out[i] === 0xFF && out[i + 1] === 0xD9) {
+          eoiIndex = i;
+          break;
+        }
+      }
+
+      if (sosIndex < 0 || eoiIndex - sosIndex < 64) return out;
+
+      const start = sosIndex + 16;
+      const end = eoiIndex - 16;
+      let applied = 0;
+      let attempts = 0;
+
+      while (applied < mutations && attempts < mutations * 12) {
+        attempts++;
+        const idx = start + Math.floor(Math.random() * (end - start));
+        if (out[idx] === 0xFF || out[idx - 1] === 0xFF || out[idx + 1] === 0xFF) continue;
+        out[idx] = Math.floor(Math.random() * 254);
+        applied++;
+      }
+
+      return out;
+    }
+
+    function dataUrlToUint8Array(dataUrl) {
+      const bin = atob(dataUrl.split(',')[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    // =========================================================================
+    // 9. ОСНОВНОЙ ПАЙПЛАЙН ОБРАБОТКИ
+    // =========================================================================
+    async function runPipeline() {
+      if (!state.sourceImage || state.isProcessing) return;
+      const t0 = performance.now();
+      state.isProcessing = true;
+      els.btnApply.disabled = true;
+      els.processingOverlay.classList.remove('hidden');
+
+      try {
+        setProgress('Подготовка холста', 'Масштабирование изображения', 10);
+        await nextTick();
+
+        const maxRes = Number(els.optResolution.value);
+        let w = state.origWidth;
+        let h = state.origHeight;
+        if (maxRes > 0 && Math.max(w, h) > maxRes) {
+          const scale = maxRes / Math.max(w, h);
+          w = Math.max(16, Math.round(w * scale));
+          h = Math.max(16, Math.round(h * scale));
+        }
+
+        const canvas = els.workCanvas;
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(state.sourceImage, 0, 0, w, h);
+
+        state.beforeDataUrl = canvas.toDataURL('image/jpeg', 0.94);
+        els.imgBefore.src = state.beforeDataUrl;
+
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const channelMode = els.optChannelMode.value;
+        const sampleRate = Number(els.optSampleRate.value);
+        const bitrate = Number(els.optBitrate.value);
+        const passes = Number(els.optPasses.value);
+        const offset = Number(els.optOffset.value);
+
+        setProgress('Конвертация в PCM', `${(imgData.data.length / 4 * 3).toLocaleString()} сэмплов`, 24);
+        await nextTick();
+
+        let pcm = pixelsToFloatPCM(imgData.data, channelMode);
+
+        setProgress('Аудио-эффекты', 'Применение DSP-цепочки', 36);
+        await nextTick();
+        applyAudioFX(pcm, sampleRate);
+
+        let lastMp3Blob = null;
+        let usedFallback = false;
+
+        for (let p = 1; p <= passes; p++) {
+          const pct = 42 + Math.round((p / passes) * 38);
+          setProgress(`MP3-кодирование (${p}/${passes})`, `${bitrate} kbps @ ${sampleRate} Гц`, pct);
+          await nextTick();
+          const res = await encodeDecodeMP3(pcm, sampleRate, bitrate);
+          pcm = res.pcm;
+          if (res.mp3Blob) lastMp3Blob = res.mp3Blob;
+          if (res.usedFallback) usedFallback = true;
+        }
+
+        // Отрисовка осциллограммы итогового звука
+        drawWaveform(pcm);
+
+        setProgress('Сборка пикселей', `Сдвиг фазы: ${offset}`, 86);
+        await nextTick();
+
+        floatPCMToPixels(pcm, imgData.data, channelMode, offset);
+        ctx.putImageData(imgData, 0, 0);
+
+        const jpgQuality = Number(els.optJpgQuality.value) / 100;
+        const jpgBend = Number(els.optJpgBend.value);
+        setProgress('Экспорт JPEG', jpgBend > 0 ? `Databend: ${jpgBend} байт` : `Качество ${Math.round(jpgQuality * 100)}%`, 94);
+        await nextTick();
+
+        let jpgBytes = dataUrlToUint8Array(canvas.toDataURL('image/jpeg', jpgQuality));
+        if (jpgBend > 0) jpgBytes = databendJpegBytes(jpgBytes, jpgBend);
+
+        if (state.afterBlobUrl) URL.revokeObjectURL(state.afterBlobUrl);
+        if (state.mp3BlobUrl) URL.revokeObjectURL(state.mp3BlobUrl);
+
+        state.afterBlob = new Blob([jpgBytes], { type: 'image/jpeg' });
+        state.afterBlobUrl = URL.createObjectURL(state.afterBlob);
+        els.imgAfter.src = state.afterBlobUrl;
+
+        els.btnDownloadJpg.disabled = false;
+
+        if (lastMp3Blob) {
+          state.mp3Blob = lastMp3Blob;
+          state.mp3BlobUrl = URL.createObjectURL(lastMp3Blob);
+          els.audioPlayer.src = state.mp3BlobUrl;
+          els.audioPlayer.volume = 0.2;
+          els.btnPlayAudio.disabled = false;
+          els.btnDownloadMp3.disabled = false;
+          els.metaMp3Size.textContent = formatBytes(lastMp3Blob.size);
+        } else {
+          state.mp3Blob = null;
+          els.btnPlayAudio.disabled = true;
+          els.btnDownloadMp3.disabled = true;
+          els.metaMp3Size.textContent = 'DSP';
+        }
+
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+        els.metaBitrate.textContent = `${bitrate} kbps`;
+        els.metaTime.textContent = `${elapsed} сек`;
+
+        showToast(usedFallback ? `Готово (DSP) • ${elapsed}с` : `Готово • ${bitrate} kbps • ${elapsed}с`);
+      } catch (err) {
+        console.error(err);
+        showToast('Ошибка: ' + err.message);
+      } finally {
+        els.processingOverlay.classList.add('hidden');
+        els.btnApply.disabled = false;
+        state.isProcessing = false;
+      }
+    }
+
+    // =========================================================================
+    // 10. АУДИОПЛЕЕР И СКАЧИВАНИЕ
+    // =========================================================================
+    els.btnPlayAudio.addEventListener('click', () => {
+      if (!state.mp3BlobUrl) return;
+      if (els.audioPlayer.paused) {
+        els.audioPlayer.volume = 0.2;
+        els.audioPlayer.play().catch(() => showToast('Не удалось воспроизвести'));
+        els.playIcon.textContent = '■';
+        els.playText.textContent = 'Остановить звук';
+      } else {
+        els.audioPlayer.pause();
+        els.audioPlayer.currentTime = 0;
+        els.playIcon.textContent = '▶';
+        els.playText.textContent = 'Слушать звук (20%)';
+      }
+    });
+
+    els.audioPlayer.addEventListener('ended', () => {
+      els.playIcon.textContent = '▶';
+      els.playText.textContent = 'Слушать звук (20%)';
+    });
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    els.btnDownloadJpg.addEventListener('click', () => {
+      if (state.afterBlobUrl) triggerDownload(state.afterBlobUrl, `databend_${els.optBitrate.value}kbps.jpg`);
+    });
+
+    els.btnDownloadMp3.addEventListener('click', () => {
+      if (state.mp3BlobUrl) triggerDownload(state.mp3BlobUrl, `databend_${els.optBitrate.value}kbps.mp3`);
+    });
+
+    // =========================================================================
+    // 11. ПРЕСЕТЫ, СЛУЧАЙНЫЙ ГЛИТЧ И СБРОС
+    // =========================================================================
+    const PRESETS = {
+      lightMp3: {
+        channelMode: 'interleaved', bitrate: '64', sampleRate: '22050', passes: 1, offset: 0,
+        echoOn: false, echoDelay: 30, echoDecay: 0.3,
+        crushOn: false, crushBits: 8,
+        distOn: false, distDrive: 2,
+        filterType: 'off', filterCutoff: 0.3,
+        jpgQuality: 85, jpgBend: 0
+      },
+      brokenRadio: {
+        channelMode: 'interleaved', bitrate: '8', sampleRate: '8000', passes: 2, offset: 0,
+        echoOn: false, echoDelay: 40, echoDecay: 0.4,
+        crushOn: false, crushBits: 5,
+        distOn: true, distDrive: 3.2,
+        filterType: 'off', filterCutoff: 0.25,
+        jpgQuality: 45, jpgBend: 4
+      },
+      audacityEcho: {
+        channelMode: 'planar', bitrate: '32', sampleRate: '11025', passes: 1, offset: 140,
+        echoOn: true, echoDelay: 70, echoDecay: 0.65,
+        crushOn: false, crushBits: 6,
+        distOn: false, distDrive: 2.5,
+        filterType: 'lowpass', filterCutoff: 0.32,
+        jpgQuality: 78, jpgBend: 0
+      },
+      acidDecay: {
+        channelMode: 'planar', bitrate: '16', sampleRate: '11025', passes: 1, offset: 1450,
+        echoOn: false, echoDelay: 25, echoDecay: 0.4,
+        crushOn: true, crushBits: 4,
+        distOn: true, distDrive: 6.5,
+        filterType: 'highpass', filterCutoff: 0.18,
+        jpgQuality: 60, jpgBend: 6
+      },
+      hardDatabend: {
+        channelMode: 'ycbcr', bitrate: '8', sampleRate: '8000', passes: 4, offset: -2200,
+        echoOn: true, echoDelay: 110, echoDecay: 0.75,
+        crushOn: true, crushBits: 3,
+        distOn: true, distDrive: 9.0,
+        filterType: 'lowpass', filterCutoff: 0.14,
+        jpgQuality: 22, jpgBend: 24
+      }
+    };
+
+    function applyPreset(name, autoRun = true) {
+      const p = PRESETS[name];
+      if (!p) return;
+
+      document.querySelectorAll('.preset-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.preset === name);
+      });
+
+      els.optChannelMode.value = p.channelMode;
+      els.optBitrate.value = p.bitrate;
+      els.optSampleRate.value = p.sampleRate;
+      els.optPasses.value = p.passes;
+      els.optOffset.value = p.offset;
+      els.fxEchoOn.checked = p.echoOn;
+      els.fxEchoDelay.value = p.echoDelay;
+      els.fxEchoDecay.value = p.echoDecay;
+      els.fxCrushOn.checked = p.crushOn;
+      els.fxCrushBits.value = p.crushBits;
+      els.fxDistOn.checked = p.distOn;
+      els.fxDistDrive.value = p.distDrive;
+      els.fxFilterType.value = p.filterType;
+      els.fxFilterCutoff.value = p.filterCutoff;
+      els.optJpgQuality.value = p.jpgQuality;
+      els.optJpgBend.value = p.jpgBend;
+      updateReadouts();
+
+      if (autoRun && state.sourceImage) runPipeline();
+    }
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset, true));
+    });
+
+    els.btnReset.addEventListener('click', () => {
+      applyPreset('lightMp3', Boolean(state.sourceImage));
+      showToast('Настройки сброшены');
+    });
+
+    els.btnRandom.addEventListener('click', () => {
+      document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+      els.optChannelMode.value = pick(['interleaved', 'planar', 'ycbcr']);
+      els.optBitrate.value = pick(['8', '16', '24', '32', '48', '64']);
+      els.optSampleRate.value = pick(['8000', '11025', '22050']);
+      els.optPasses.value = pick([1, 1, 2, 3]);
+      els.optOffset.value = Math.random() > 0.4 ? Math.round((Math.random() * 5000 - 2500) / 10) * 10 : 0;
+
+      els.fxEchoOn.checked = Math.random() > 0.45;
+      els.fxEchoDelay.value = Math.floor(Math.random() * 180) + 15;
+      els.fxEchoDecay.value = (Math.random() * 0.6 + 0.2).toFixed(2);
+
+      els.fxCrushOn.checked = Math.random() > 0.55;
+      els.fxCrushBits.value = Math.floor(Math.random() * 6) + 2;
+
+      els.fxDistOn.checked = Math.random() > 0.55;
+      els.fxDistDrive.value = (Math.random() * 8 + 1.5).toFixed(1);
+
+      els.fxFilterType.value = pick(['off', 'off', 'lowpass', 'highpass']);
+      els.fxFilterCutoff.value = (Math.random() * 0.45 + 0.08).toFixed(2);
+
+      els.optJpgQuality.value = Math.floor(Math.random() * 75) + 15;
+      els.optJpgBend.value = Math.random() > 0.4 ? Math.floor(Math.random() * 25) : 0;
+
+      updateReadouts();
+      if (state.sourceImage) runPipeline();
+    });
+
+    els.btnApply.addEventListener('click', () => {
+      if (!state.sourceImage) {
+        showToast('Загрузите фото или нажмите «Тестовое фото»');
+        return;
+      }
+      runPipeline();
+    });
+
+    els.btnLoadSample.addEventListener('click', generateSampleImage);
+    els.btnEmptySample.addEventListener('click', generateSampleImage);
+
+    // Инициализация пустой осциллограммы
+    drawWaveform(null);
+  </script>
+</body>
+</html>
