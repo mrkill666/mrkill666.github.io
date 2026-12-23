@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Музыкальные крестики-нолики: Новогодний выпуск</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Montserrat & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Montserrat', 'sans-serif'],
+                    },
+                    colors: {
+                        night: {
+                            950: '#040814',
+                            900: '#081024',
+                            800: '#101b36',
+                            700: '#1b2a4e',
+                        },
+                        gold: {
+                            300: '#fde047',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        },
+                        ruby: {
+                            400: '#fb7185',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            700: '#be123c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Праздничный тёмно-синий фон */
+        body {
+            background: radial-gradient(circle at top center, #132247 0%, #070d1f 55%, #03060f 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Стеклянные панели */
+        .glass-panel {
+            background: rgba(16, 27, 54, 0.74);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(251, 191, 36, 0.16);
+            box-shadow: 0 10px 35px -5px rgba(0, 0, 0, 0.55);
+        }
+
+        /* Карточка игровой клетки — строго квадратная */
+        .board-cell {
+            background: linear-gradient(145deg, rgba(23, 37, 74, 0.92), rgba(11, 19, 41, 0.96));
+            border: 2px solid rgba(251, 191, 36, 0.22);
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+            overflow: hidden;
+            aspect-ratio: 1 / 1;
+        }
+
+        /* Рамка доски крестиков-ноликов */
+        .ttt-board-frame {
+            background: linear-gradient(145deg, rgba(16, 27, 54, 0.85), rgba(8, 16, 36, 0.95));
+            border: 2px solid rgba(251, 191, 36, 0.28);
+            box-shadow: 0 0 40px rgba(251, 191, 36, 0.12), inset 0 0 25px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Анимация появления SVG-символов X и O */
+        @keyframes symbolPop {
+            0% { opacity: 0; transform: scale(0.45) rotate(-8deg); }
+            70% { opacity: 1; transform: scale(1.08) rotate(2deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+        .animate-symbol {
+            animation: symbolPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .board-cell:hover {
+            transform: translateY(-4px) scale(1.015);
+            border-color: rgba(251, 191, 36, 0.8);
+            box-shadow: 0 0 28px rgba(251, 191, 36, 0.25);
+        }
+
+        .board-cell.cell-x {
+            background: linear-gradient(145deg, rgba(190, 18, 60, 0.34), rgba(15, 23, 42, 0.92));
+            border-color: rgba(244, 63, 94, 0.65);
+        }
+
+        .board-cell.cell-o {
+            background: linear-gradient(145deg, rgba(217, 119, 6, 0.34), rgba(15, 23, 42, 0.92));
+            border-color: rgba(251, 191, 36, 0.7);
+        }
+
+        .board-cell.cell-blocked {
+            background: linear-gradient(145deg, rgba(51, 65, 85, 0.45), rgba(15, 23, 42, 0.9));
+            border-color: rgba(148, 163, 184, 0.3);
+            opacity: 0.78;
+        }
+
+        /* Подсветка победной линии */
+        .board-cell.cell-win {
+            animation: winPulse 1.3s ease-in-out infinite;
+            border-color: #fde047 !important;
+            box-shadow: 0 0 38px rgba(251, 191, 36, 0.65), inset 0 0 24px rgba(251, 191, 36, 0.35);
+            z-index: 10;
+        }
+
+        @keyframes winPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.035); }
+        }
+
+        /* Активная команда */
+        .team-active-x {
+            border-color: #f43f5e !important;
+            box-shadow: 0 0 25px rgba(244, 63, 94, 0.35);
+        }
+
+        .team-active-o {
+            border-color: #fbbf24 !important;
+            box-shadow: 0 0 25px rgba(251, 191, 36, 0.35);
+        }
+
+        /* Кастомный ползунок аудиоплеера */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 999px;
+            height: 6px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fbbf24;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.7);
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Зона drag-and-drop */
+        .drop-zone-active {
+            border-color: #fbbf24 !important;
+            background: rgba(251, 191, 36, 0.15) !important;
+        }
+
+        /* Скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(8, 16, 36, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(251, 191, 36, 0.35);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(251, 191, 36, 0.6);
+        }
+
+        /* Анимация появления модалки */
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modal {
+            animation: modalIn 0.22s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-gold-500 selection:text-night-950">
+
+    <!-- Фоновые холсты для снегопада и конфетти -->
+    <canvas id="snowCanvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+    <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- Основной контейнер приложения -->
+    <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col min-h-screen">
+
+        <!-- ШАПКА ПРИЛОЖЕНИЯ -->
+        <header class="glass-panel rounded-2xl p-3 sm:p-4 mb-5 flex flex-col lg:flex-row items-center justify-between gap-4">
+            <!-- Логотип и название -->
+            <div class="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-ruby-500 to-gold-500 flex items-center justify-center shadow-lg shrink-0 text-2xl">
+                        🎄
+                    </div>
+                    <div>
+                        <h1 class="font-display font-extrabold text-lg sm:text-xl lg:text-2xl tracking-tight bg-gradient-to-r from-gold-300 via-white to-gold-400 bg-clip-text text-transparent">
+                            Музыкальные крестики-нолики
+                        </h1>
+                        <div class="flex items-center gap-2 text-xs text-slate-300 mt-0.5 flex-wrap">
+                            <span id="tracksCountBadge" class="text-gold-300 font-medium">Треков в раунде: 0 / 9</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Переключатель режимов -->
+            <div class="flex items-center bg-night-950/70 p-1 rounded-xl border border-white/10 w-full sm:w-auto justify-center">
+                <button id="tabPlayBtn" onclick="switchMode('play')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-gold-500 to-gold-600 text-night-950 shadow">
+                    <span>🎮</span> Игра
+                </button>
+                <button id="tabSetupBtn" onclick="switchMode('setup')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-300 hover:text-white">
+                    <span>🎵</span> Настройка
+                </button>
+            </div>
+
+            <!-- Дополнительные кнопки -->
+            <div class="flex items-center gap-2 w-full lg:w-auto justify-end flex-wrap">
+                <button onclick="toggleHistoryDrawer()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-medium transition flex items-center gap-1.5" title="История игр">
+                    <span>🏆</span> <span class="hidden sm:inline">История</span>
+                    <span id="historyCountPill" class="bg-gold-500/20 text-gold-300 text-xs px-1.5 py-0.5 rounded-md font-bold">0</span>
+                </button>
+                <button id="snowToggleBtn" onclick="toggleSnow()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-medium transition flex items-center gap-1.5" title="Включить/выключить снег">
+                    <span>❄️</span> <span class="hidden sm:inline" id="snowToggleText">Снег: Вкл</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== РЕЖИМ 1: ИГРОВОЙ РЕЖИМ ==================== -->
+        <main id="playModeSection" class="flex-1 flex flex-col gap-5">
+            <!-- Панель выбора раунда в игровом режиме -->
+            <div class="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 flex-wrap" id="playRoundTabs">
+                    <!-- Вкладки раундов генерируются через JS -->
+                </div>
+                <button onclick="addNewRound()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-gold-400/30 text-gold-300 text-xs sm:text-sm font-semibold transition flex items-center gap-1">
+                    <span>＋</span> Добавить раунд
+                </button>
+            </div>
+
+            <!-- Панель команд и статуса хода -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 items-stretch">
+                <!-- Команда Крестики (X) -->
+                <div id="teamCardX" onclick="setTurn('X')" class="glass-panel rounded-2xl p-4 cursor-pointer transition-all border-2 border-transparent flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <div class="w-12 h-12 rounded-xl bg-ruby-600/25 border border-ruby-500/50 flex items-center justify-center font-display font-black text-2xl text-ruby-400 shrink-0">
+                            ✕
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[11px] uppercase tracking-wider text-ruby-400 font-bold flex items-center gap-1.5">
+                                Команда X
+                                <span id="turnBadgeX" class="hidden bg-ruby-500 text-white text-[10px] px-2 py-0.5 rounded-full animate-pulse">ХОД</span>
+                            </div>
+                            <input type="text" id="teamNameX" value="Крестики" onclick="event.stopPropagation()" onchange="updateTeamName('X', this.value)"
+                                class="w-full bg-transparent text-white font-display font-bold text-lg sm:text-xl focus:outline-none focus:bg-white/10 rounded px-1 -ml-1 truncate"
+                                title="Нажмите, чтобы изменить название команды">
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-[11px] text-slate-400 uppercase">Счёт</div>
+                        <div id="scoreX" class="font-display font-black text-3xl text-ruby-400 leading-none">0</div>
+                    </div>
+                </div>
+
+                <!-- Центр: Текущий раунд и управление ходом -->
+                <div class="glass-panel rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5">
+                    <div id="playCurrentRoundLabel" class="text-xs uppercase tracking-widest text-gold-400 font-bold">Раунд 1</div>
+                    <div id="turnStatusText" class="text-sm sm:text-base font-semibold text-slate-200">
+                        Сейчас ходят: <span class="text-ruby-400 font-bold">Крестики (✕)</span>
+                    </div>
+                    <div class="flex items-center gap-2 w-full justify-center flex-wrap">
+                        <button onclick="resetCurrentRoundBoard()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-night-950 font-bold text-xs sm:text-sm shadow-lg transition flex items-center gap-1.5">
+                            <span>🔄</span> Переиграть раунд
+                        </button>
+                        <button onclick="switchTurnManual()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-medium text-xs sm:text-sm transition" title="Передать ход другой команде">
+                            ⇄ Ход
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Команда Нолики (O) -->
+                <div id="teamCardO" onclick="setTurn('O')" class="glass-panel rounded-2xl p-4 cursor-pointer transition-all border-2 border-transparent flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <div class="w-12 h-12 rounded-xl bg-gold-500/20 border border-gold-400/50 flex items-center justify-center font-display font-black text-2xl text-gold-400 shrink-0">
+                            ◯
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[11px] uppercase tracking-wider text-gold-400 font-bold flex items-center gap-1.5">
+                                Команда O
+                                <span id="turnBadgeO" class="hidden bg-gold-500 text-night-950 text-[10px] px-2 py-0.5 rounded-full animate-pulse">ХОД</span>
+                            </div>
+                            <input type="text" id="teamNameO" value="Нолики" onclick="event.stopPropagation()" onchange="updateTeamName('O', this.value)"
+                                class="w-full bg-transparent text-white font-display font-bold text-lg sm:text-xl focus:outline-none focus:bg-white/10 rounded px-1 -ml-1 truncate"
+                                title="Нажмите, чтобы изменить название команды">
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-[11px] text-slate-400 uppercase">Счёт</div>
+                        <div id="scoreO" class="font-display font-black text-3xl text-gold-400 leading-none">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Баннер результата раунда (Победа / Ничья) -->
+            <div id="roundResultBanner" class="hidden glass-panel rounded-2xl p-5 border-2 border-gold-400 bg-gradient-to-r from-ruby-900/40 via-night-800/90 to-gold-900/40 text-center animate-modal">
+                <div id="roundResultTitle" class="font-display font-black text-2xl sm:text-3xl text-gold-300 mb-1"></div>
+                <p id="roundResultSubtitle" class="text-slate-200 text-sm sm:text-base mb-4"></p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="nextRoundBtn" onclick="goToNextRound()" class="hidden px-6 py-2.5 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-night-950 font-extrabold text-base shadow-xl transition">
+                        Перейти к следующему раунду →
+                    </button>
+                    <button onclick="resetCurrentRoundBoard()" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm sm:text-base transition">
+                        🔄 Переиграть этот раунд
+                    </button>
+                </div>
+            </div>
+
+            <!-- ИГРОВОЕ ПОЛЕ 3×3 (строго квадратные клетки, отцентрировано) -->
+            <div class="flex-1 flex items-center justify-center py-1">
+                <div id="gameBoard" class="ttt-board-frame grid grid-cols-3 gap-2.5 sm:gap-3.5 w-full max-w-[540px] mx-auto p-3 sm:p-4 rounded-3xl">
+                    <!-- 9 квадратных клеток генерируются через JS -->
+                </div>
+            </div>
+        </main>
+
+        <!-- ==================== РЕЖИМ 2: НАСТРОЙКА И ТРЕКИ ==================== -->
+        <section id="setupModeSection" class="hidden flex-1 flex flex-col gap-5">
+            <!-- Блок управления раундами и массовой загрузки -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-display font-bold text-xl text-gold-300 flex items-center gap-2">
+                            <span>🎛️</span> Панель подготовки ведущего
+                        </h2>
+                        <p class="text-sm text-slate-300 mt-1">
+                            Загружайте треки (MP3/WAV/OGG/M4A) — название трека автоматически подставится в поле «Ответ». Во время игры имена файлов полностью скрыты.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <!-- Настройка таймера по умолчанию -->
+                        <div class="flex items-center gap-2 bg-night-950/70 px-3 py-2 rounded-xl border border-white/10">
+                            <span class="text-xs text-slate-300 font-medium">⏱️ Таймер:</span>
+                            <select id="defaultTimerSelect" onchange="updateDefaultTimer(this.value)" class="bg-transparent text-gold-300 font-bold text-sm focus:outline-none cursor-pointer">
+                                <option value="15" class="bg-night-900">15 сек</option>
+                                <option value="20" class="bg-night-900">20 сек</option>
+                                <option value="30" class="bg-night-900">30 сек</option>
+                                <option value="45" class="bg-night-900">45 сек</option>
+                                <option value="60" class="bg-night-900">60 сек</option>
+                            </select>
+                        </div>
+
+                        <!-- Массовая загрузка треков в текущий раунд -->
+                        <label class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-night-950 font-bold text-sm shadow-lg cursor-pointer transition flex items-center gap-2">
+                            <span>📂</span> Массовая загрузка (до 9 треков)
+                            <input type="file" accept="audio/*" multiple class="hidden" onchange="handleBulkUpload(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Вкладки раундов + переименование / удаление -->
+                <div class="pt-3 border-t border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 flex-wrap" id="setupRoundTabs">
+                        <!-- Вкладки раундов -->
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <input type="text" id="setupRoundTitleInput" onchange="renameCurrentRound(this.value)"
+                            class="bg-night-950/70 border border-white/15 focus:border-gold-400 rounded-xl px-3 py-1.5 text-sm font-semibold text-white focus:outline-none w-56"
+                            placeholder="Название раунда">
+                        <button onclick="addNewRound()" class="px-3 py-1.5 rounded-xl bg-gold-500/20 hover:bg-gold-500/35 border border-gold-400/40 text-gold-300 text-xs sm:text-sm font-bold transition">
+                            ＋ Новый раунд
+                        </button>
+                        <button onclick="confirmDeleteCurrentRound()" class="px-3 py-1.5 rounded-xl bg-ruby-600/20 hover:bg-ruby-600/35 border border-ruby-500/40 text-ruby-300 text-xs sm:text-sm font-semibold transition" title="Удалить текущий раунд">
+                            🗑️ Удалить раунд
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Блок Резервного копирования (Backup) -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-gold-400/25 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-display font-bold text-base sm:text-lg text-white flex items-center gap-2">
+                        <span>💾</span> Резервное копирование (Backup)
+                    </h3>
+                    <p id="backupStatusText" class="text-xs sm:text-sm text-slate-300 mt-0.5">
+                        Сохраните все раунды, счёт, историю и все загруженные аудиофайлы в один JSON-файл для переноса на другой компьютер.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <button id="exportBackupBtn" onclick="exportBackup()" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-night-950 font-bold text-sm shadow transition flex items-center gap-2">
+                        <span>⬇️</span> Скачать Backup (.json)
+                    </button>
+                    <label class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-semibold text-sm cursor-pointer transition flex items-center gap-2">
+                        <span>⬆️</span> Загрузить Backup (.json)
+                        <input type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Список 9 клеток текущего раунда для настройки -->
+            <div id="setupCellsList" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- Карточки настройки генерируются через JS -->
+            </div>
+        </section>
+    </div>
+
+    <!-- ==================== МОДАЛЬНОЕ ОКНО ЗАДАНИЯ (БЕЗ СПОЙЛЕРОВ!) ==================== -->
+    <div id="taskModal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto">
+        <div class="glass-panel rounded-3xl w-full max-w-3xl border border-gold-400/35 overflow-hidden animate-modal my-auto">
+            <!-- Шапка модального окна -->
+            <div class="bg-gradient-to-r from-night-900 via-night-800 to-night-900 px-5 sm:px-7 py-4 border-b border-white/10 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <span id="modalCellNumber" class="w-10 h-10 rounded-xl bg-gold-500 text-night-950 font-display font-black text-xl flex items-center justify-center shrink-0">1</span>
+                    <div>
+                        <div class="text-xs uppercase tracking-wider text-gold-400 font-bold">Категория</div>
+                        <h3 id="modalCellCategory" class="font-display font-extrabold text-xl sm:text-2xl text-white leading-tight">Трек 1</h3>
+                    </div>
+                </div>
+                <button onclick="closeTaskModal()" class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white text-xl transition" title="Закрыть">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Тело модального окна -->
+            <div class="p-5 sm:p-7 space-y-5 max-h-[82vh] overflow-y-auto">
+                <!-- Текст задания -->
+                <div class="bg-night-950/60 rounded-2xl p-5 border border-white/10">
+                    <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">Задание для команды</div>
+                    <p id="modalTaskText" class="text-lg sm:text-2xl font-medium text-white leading-relaxed"></p>
+                </div>
+
+                <!-- Блок аудиоплеера и синхронизированного таймера -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                    <!-- Встроенный аудиоплеер (7 колонок) — ИМЯ ФАЙЛА ПОЛНОСТЬЮ СКРЫТО -->
+                    <div class="md:col-span-7 bg-night-950/70 rounded-2xl p-4 border border-gold-500/25 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs uppercase tracking-wider text-gold-400 font-bold flex items-center gap-1.5">
+                                <span>🎵</span> Музыкальный фрагмент
+                            </span>
+                            <span id="playerStatusLabel" class="text-xs text-emerald-400 font-medium">Готов к воспроизведению</span>
+                        </div>
+
+                        <!-- Состояние: Трек загружен -->
+                        <div id="playerControlsWrapper" class="hidden space-y-3">
+                            <div class="text-xs text-slate-300 bg-white/5 rounded-lg px-3 py-1.5 border border-white/5">
+                                Аудиотрек загружен и готов к воспроизведению 🎵
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <button id="playPauseBtn" onclick="togglePlayAudio()" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-gold-400 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-night-950 flex items-center justify-center text-2xl shadow-lg transition shrink-0">
+                                    ▶
+                                </button>
+                                <button onclick="restartAudio()" class="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-lg transition shrink-0" title="Перемотать в начало">
+                                    ⏮
+                                </button>
+                                <div class="flex-1 space-y-1">
+                                    <input type="range" id="audioSeekBar" value="0" min="0" max="100" step="0.1" oninput="seekAudio(this.value)" class="w-full">
+                                    <div class="flex justify-between text-xs text-slate-400 font-mono">
+                                        <span id="audioCurrentTime">00:00</span>
+                                        <span id="audioDuration">00:00</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 pt-1">
+                                <div class="flex items-center gap-2 flex-1 max-w-[180px]">
+                                    <span class="text-sm">🔊</span>
+                                    <input type="range" id="audioVolumeBar" value="0.9" min="0" max="1" step="0.05" oninput="setAudioVolume(this.value)" class="w-full">
+                                </div>
+                                <span class="text-[11px] text-slate-500">Автостоп по таймеру вкл.</span>
+                            </div>
+                        </div>
+
+                        <!-- Состояние: Трек НЕ загружен -->
+                        <div id="playerEmptyWrapper" class="flex flex-col items-center justify-center py-5 text-center gap-3">
+                            <p class="text-sm text-slate-400">Для этой клетки трек ещё не загружен</p>
+                            <label class="px-4 py-2 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/40 text-gold-300 font-semibold text-xs sm:text-sm cursor-pointer transition flex items-center gap-2">
+                                <span>📂</span> Загрузить трек
+                                <input type="file" accept="audio/*" class="hidden" onchange="handleQuickUpload(event)">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Синхронизированный таймер (5 колонок) -->
+                    <div class="md:col-span-5 bg-night-950/70 rounded-2xl p-4 border border-white/10 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs uppercase tracking-wider text-slate-400 font-bold">⏱️ Таймер</span>
+                            <span id="timerStatusBadge" class="text-xs text-slate-400 font-medium">Готов</span>
+                        </div>
+
+                        <div class="text-center my-1">
+                            <div id="timerDisplay" class="font-display font-black text-4xl sm:text-5xl text-white tracking-wider">00:30</div>
+                            <div class="w-full bg-white/10 h-1.5 rounded-full mt-2 overflow-hidden">
+                                <div id="timerProgressBar" class="bg-gold-400 h-full transition-all duration-300" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Кнопки добавления времени -->
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <button onclick="addTime(15)" class="py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/40 text-emerald-300 font-bold text-xs transition">
+                                +15 сек
+                            </button>
+                            <button onclick="addTime(30)" class="py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/40 text-emerald-300 font-bold text-xs transition">
+                                +30 сек
+                            </button>
+                        </div>
+
+                        <!-- Старт/Пауза и Сброс таймера -->
+                        <div class="flex items-center justify-center gap-2 mt-2">
+                            <button id="timerStartPauseBtn" onclick="toggleTimerManual()" class="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm transition">
+                                ▶ Старт
+                            </button>
+                            <button onclick="resetTimer()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 text-xs sm:text-sm transition" title="Сбросить таймер">
+                                ↺ Сброс
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Спойлер с правильным ответом -->
+                <div class="bg-emerald-950/30 rounded-2xl p-4 border border-emerald-500/25">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">Правильный ответ (для ведущего)</span>
+                        <button id="toggleAnswerBtn" onclick="toggleAnswerSpoiler()" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold transition">
+                            👁️ Показать ответ
+                        </button>
+                    </div>
+                    <div id="modalAnswerBox" class="hidden mt-3 pt-3 border-t border-emerald-500/20 text-base sm:text-lg font-semibold text-emerald-200"></div>
+                </div>
+
+                <!-- Кнопки исхода раунда -->
+                <div class="pt-2 border-t border-white/10">
+                    <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3 text-center">Кому засчитать эту клетку?</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                        <button onclick="assignCell('X')" class="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-ruby-600 to-ruby-500 hover:from-ruby-500 hover:to-ruby-400 text-white font-display font-bold text-base sm:text-lg shadow-lg transition flex items-center justify-center gap-2">
+                            <span class="text-xl">✕</span> Засчитать: <span id="btnLabelX" class="truncate max-w-[140px]">Крестики</span>
+                        </button>
+                        <button onclick="assignCell('O')" class="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-night-950 font-display font-bold text-base sm:text-lg shadow-lg transition flex items-center justify-center gap-2">
+                            <span class="text-xl">◯</span> Засчитать: <span id="btnLabelO" class="truncate max-w-[140px]">Нолики</span>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <button onclick="assignCell('BLOCKED')" class="px-4 py-2 rounded-xl bg-slate-700/60 hover:bg-slate-600/70 text-slate-200 text-xs sm:text-sm font-medium transition">
+                            🚫 Никто не угадал (заблокировать)
+                        </button>
+                        <button onclick="assignCell(null)" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 text-xs sm:text-sm font-medium transition">
+                            Оставить свободной и закрыть
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ВЫДВИЖНАЯ ПАНЕЛЬ ИСТОРИИ ИГР ==================== -->
+    <div id="historyDrawerOverlay" class="fixed inset-0 z-40 hidden bg-black/70 backdrop-blur-sm" onclick="toggleHistoryDrawer()"></div>
+    <aside id="historyDrawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-md glass-panel border-l border-gold-400/25 transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-5 border-b border-white/10 flex items-center justify-between">
+            <h2 class="font-display font-bold text-xl text-gold-300 flex items-center gap-2">
+                <span>🏆</span> История игр
+            </h2>
+            <button onclick="toggleHistoryDrawer()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300">✕</button>
+        </div>
+        <div id="historyList" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+        <div class="p-4 border-t border-white/10">
+            <button onclick="confirmClearHistory()" class="w-full py-2.5 rounded-xl bg-ruby-600/20 hover:bg-ruby-600/35 border border-ruby-500/40 text-ruby-300 font-semibold text-sm transition">
+                🗑️ Сбросить счёт и историю
+            </button>
+        </div>
+    </aside>
+
+    <!-- ==================== КАСТОМНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ==================== -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl max-w-md w-full p-6 border border-gold-400/30 animate-modal">
+            <h3 id="confirmTitle" class="font-display font-bold text-xl text-white mb-2">Подтверждение</h3>
+            <p id="confirmMessage" class="text-slate-300 text-sm mb-6 leading-relaxed"></p>
+            <div class="flex items-center justify-end gap-3">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-sm font-semibold transition">
+                    Отмена
+                </button>
+                <button id="confirmActionBtn" class="px-4 py-2 rounded-xl bg-ruby-600 hover:bg-ruby-500 text-white text-sm font-semibold transition">
+                    Подтвердить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Всплывающие уведомления (Toast) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Глобальный аудиоэлемент -->
+    <audio id="mainAudioElement" preload="metadata"></audio>
+
+    <script>
+        /* =========================================================================
+           1. ШАБЛОН ПУСТОГО РАУНДА И СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+           ========================================================================= */
+        function createEmptyRound(roundNumber, id) {
+            return {
+                id: id || ('round_' + Date.now()),
+                title: `Раунд ${roundNumber}`,
+                board: Array(9).fill(null),
+                winningLine: null,
+                roundFinished: false,
+                tasks: Array.from({ length: 9 }, (_, i) => ({
+                    category: `Трек ${i + 1}`,
+                    task: 'Укажи песню и исполнителя',
+                    answer: ''
+                }))
+            };
+        }
+
+        function createDefaultRounds() {
+            return [createEmptyRound(1, 'round_1')];
+        }
+
+        const WIN_LINES = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+
+        const STORAGE_KEY = 'music_ttt_ny_state_v3';
+
+        let state = {
+            mode: 'play', // 'play' | 'setup'
+            teams: {
+                X: { name: 'Крестики', score: 0 },
+                O: { name: 'Нолики', score: 0 }
+            },
+            currentTurn: 'X',
+            defaultTimer: 30,
+            snowEnabled: true,
+            activeRoundId: 'round_1',
+            rounds: createDefaultRounds(),
+            history: []
+        };
+
+        // Хранилище загруженных треков в ОЗУ: ключ = `${roundId}_${cellId}`
+        let loadedTracks = {};
+
+        // Переменные для активного окна задания, таймера и плеера
+        let activeCellId = null;
+        let timerInterval = null;
+        let timerRemaining = 30;
+        let timerMax = 30;
+        let timerRunning = false;
+        let stoppedByTimer = false; // Флаг, что трек был остановлен именно таймером
+
+        const mainAudio = document.getElementById('mainAudioElement');
+        let previewAudio = new Audio();
+        let previewingTrackKey = null;
+
+        function getCurrentRound() {
+            let r = state.rounds.find(item => item.id === state.activeRoundId);
+            if (!r) {
+                r = state.rounds[0];
+                state.activeRoundId = r.id;
+            }
+            return r;
+        }
+
+        function getTrackKey(roundId, cellId) {
+            return `${roundId}_${cellId}`;
+        }
+
+        /* =========================================================================
+           2. INDEXEDDB ДЛЯ ХРАНЕНИЯ АУДИОФАЙЛОВ
+           ========================================================================= */
+        const DB_NAME = 'MusicTicTacToeNY_DB_v3';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'tracks';
+        let dbInstance = null;
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                if (dbInstance) return resolve(dbInstance);
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME, { keyPath: 'trackKey' });
+                    }
+                };
+                request.onsuccess = (e) => {
+                    dbInstance = e.target.result;
+                    resolve(dbInstance);
+                };
+                request.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function saveTrackToDB(trackKey, fileOrBlob, name, duration) {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put({
+                    trackKey: trackKey,
+                    name: name,
+                    type: fileOrBlob.type || 'audio/mpeg',
+                    size: fileOrBlob.size || 0,
+                    duration: duration || 0,
+                    blob: fileOrBlob
+                });
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function deleteTrackFromDB(trackKey) {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).delete(trackKey);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function clearAllTracksFromDB() {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).clear();
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function getAllRawTracksFromDB() {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function loadAllTracksFromDB() {
+            try {
+                const rawList = await getAllRawTracksFromDB();
+                Object.values(loadedTracks).forEach(t => { if (t.url) URL.revokeObjectURL(t.url); });
+                loadedTracks = {};
+                rawList.forEach(item => {
+                    const url = URL.createObjectURL(item.blob);
+                    loadedTracks[item.trackKey] = {
+                        name: item.name,
+                        duration: item.duration,
+                        size: item.size,
+                        type: item.type,
+                        url: url
+                    };
+                });
+                updateTracksCountBadge();
+            } catch (err) {
+                console.error('Ошибка чтения IndexedDB:', err);
+            }
+        }
+
+        /* =========================================================================
+           3. LOCALSTORAGE СОХРАНЕНИЕ / ЗАГРУЗКА
+           ========================================================================= */
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.error('Ошибка сохранения состояния:', err);
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = { ...state, ...parsed };
+                    if (!Array.isArray(state.rounds) || state.rounds.length === 0) {
+                        state.rounds = createDefaultRounds();
+                        state.activeRoundId = state.rounds[0].id;
+                    }
+                }
+            } catch (err) {
+                console.error('Ошибка загрузки состояния:', err);
+            }
+        }
+
+        function updateTracksCountBadge() {
+            const round = getCurrentRound();
+            let count = 0;
+            for (let i = 0; i < 9; i++) {
+                if (loadedTracks[getTrackKey(round.id, i)]) count++;
+            }
+            const el = document.getElementById('tracksCountBadge');
+            if (el) el.textContent = `Треков в раунде: ${count} / 9`;
+        }
+
+        /* =========================================================================
+           4. ЗВУКОВЫЕ ЭФФЕКТЫ (WEB AUDIO API)
+           ========================================================================= */
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function getAudioCtx() {
+            if (!audioCtx) audioCtx = new AudioCtx();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playTimerEndSound() {
+            try {
+                const ctx = getAudioCtx();
+                const now = ctx.currentTime;
+                [587.33, 440.00, 349.23].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.15);
+                    gain.gain.setValueAtTime(0.28, now + i * 0.15);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.15 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.15);
+                    osc.stop(now + i * 0.15 + 0.36);
+                });
+            } catch (e) {}
+        }
+
+        function playWinFanfare() {
+            try {
+                const ctx = getAudioCtx();
+                const now = ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.12);
+                    gain.gain.setValueAtTime(0.22, now + i * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.55);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.12);
+                    osc.stop(now + i * 0.12 + 0.56);
+                });
+            } catch (e) {}
+        }
+
+        /* =========================================================================
+           5. РЕНДЕРИНГ ИНТЕРФЕЙСА
+           ========================================================================= */
+        function renderAll() {
+            const isPlay = state.mode === 'play';
+            document.getElementById('playModeSection').classList.toggle('hidden', !isPlay);
+            document.getElementById('setupModeSection').classList.toggle('hidden', isPlay);
+
+            // Стили вкладок переключения режимов
+            const tabPlay = document.getElementById('tabPlayBtn');
+            const tabSetup = document.getElementById('tabSetupBtn');
+            if (isPlay) {
+                tabPlay.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-gold-500 to-gold-600 text-night-950 shadow';
+                tabSetup.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-300 hover:text-white';
+            } else {
+                tabSetup.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-gold-500 to-gold-600 text-night-950 shadow';
+                tabPlay.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-300 hover:text-white';
+            }
+
+            // Команды и счёт
+            document.getElementById('teamNameX').value = state.teams.X.name;
+            document.getElementById('teamNameO').value = state.teams.O.name;
+            document.getElementById('scoreX').textContent = state.teams.X.score;
+            document.getElementById('scoreO').textContent = state.teams.O.score;
+            document.getElementById('btnLabelX').textContent = state.teams.X.name;
+            document.getElementById('btnLabelO').textContent = state.teams.O.name;
+
+            // Таймер по умолчанию и кнопка снега
+            document.getElementById('defaultTimerSelect').value = String(state.defaultTimer);
+            document.getElementById('snowToggleText').textContent = state.snowEnabled ? 'Снег: Вкл' : 'Снег: Выкл';
+
+            // Активный ход
+            const cardX = document.getElementById('teamCardX');
+            const cardO = document.getElementById('teamCardO');
+            const badgeX = document.getElementById('turnBadgeX');
+            const badgeO = document.getElementById('turnBadgeO');
+            const turnText = document.getElementById('turnStatusText');
+
+            cardX.classList.toggle('team-active-x', state.currentTurn === 'X');
+            cardO.classList.toggle('team-active-o', state.currentTurn === 'O');
+            badgeX.classList.toggle('hidden', state.currentTurn !== 'X');
+            badgeO.classList.toggle('hidden', state.currentTurn !== 'O');
+
+            if (state.currentTurn === 'X') {
+                turnText.innerHTML = `Сейчас ходят: <span class="text-ruby-400 font-bold">${escapeHtml(state.teams.X.name)} (✕)</span>`;
+            } else {
+                turnText.innerHTML = `Сейчас ходят: <span class="text-gold-400 font-bold">${escapeHtml(state.teams.O.name)} (◯)</span>`;
+            }
+
+            renderRoundTabs();
+            renderBoard();
+            renderSetupList();
+            renderHistory();
+            updateTracksCountBadge();
+        }
+
+        function renderRoundTabs() {
+            const round = getCurrentRound();
+            document.getElementById('playCurrentRoundLabel').textContent = round.title;
+            document.getElementById('setupRoundTitleInput').value = round.title;
+
+            const buildTabs = (containerId) => {
+                const container = document.getElementById(containerId);
+                container.innerHTML = '';
+                state.rounds.forEach((r) => {
+                    const isActive = r.id === state.activeRoundId;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.onclick = () => selectRound(r.id);
+                    btn.className = isActive
+                        ? 'px-3.5 py-1.5 rounded-xl bg-gold-500 text-night-950 font-bold text-xs sm:text-sm shadow transition flex items-center gap-1.5'
+                        : 'px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 font-medium text-xs sm:text-sm transition flex items-center gap-1.5';
+                    btn.innerHTML = `<span>${escapeHtml(r.title)}</span>${r.roundFinished ? '<span class="text-[10px]">✅</span>' : ''}`;
+                    container.appendChild(btn);
+                });
+            };
+
+            buildTabs('playRoundTabs');
+            buildTabs('setupRoundTabs');
+        }
+
+        function renderBoard() {
+            const round = getCurrentRound();
+            const boardEl = document.getElementById('gameBoard');
+            boardEl.innerHTML = '';
+
+            round.tasks.forEach((taskObj, idx) => {
+                const cellVal = round.board[idx];
+                const hasTrack = Boolean(loadedTracks[getTrackKey(round.id, idx)]);
+                const isWinCell = round.winningLine && round.winningLine.includes(idx);
+
+                let extraClass = '';
+                if (cellVal === 'X') extraClass = 'cell-x';
+                else if (cellVal === 'O') extraClass = 'cell-o';
+                else if (cellVal === 'BLOCKED') extraClass = 'cell-blocked';
+                if (isWinCell) extraClass += ' cell-win';
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.onclick = () => openTaskModal(idx);
+                card.className = `board-cell ${extraClass} aspect-square rounded-2xl p-2.5 sm:p-4 flex flex-col items-center justify-center text-center w-full focus:outline-none`;
+
+                // Индикатор наличия трека: синяя точка (есть трек) / серая точка (нет трека)
+                const dotHtml = `
+                    <span
+                        title="${hasTrack ? 'Трек загружен' : 'Трек не загружен'}"
+                        class="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 w-2.5 h-2.5 rounded-full transition-all ${
+                            hasTrack
+                                ? 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.95)]'
+                                : 'bg-slate-500/60'
+                        }">
+                    </span>
+                `;
+
+                let bodyContent = '';
+                if (cellVal === 'X') {
+                    bodyContent = `
+                        <div class="flex flex-col items-center justify-center w-full h-full animate-symbol">
+                            <svg class="w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 text-ruby-400 drop-shadow-[0_0_16px_rgba(244,63,94,0.65)]" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round">
+                                <line x1="20" y1="20" x2="80" y2="80" />
+                                <line x1="80" y1="20" x2="20" y2="80" />
+                            </svg>
+                        </div>
+                    `;
+                } else if (cellVal === 'O') {
+                    bodyContent = `
+                        <div class="flex flex-col items-center justify-center w-full h-full animate-symbol">
+                            <svg class="w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 text-gold-400 drop-shadow-[0_0_16px_rgba(251,191,36,0.65)]" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="12">
+                                <circle cx="50" cy="50" r="32" />
+                            </svg>
+                        </div>
+                    `;
+                } else if (cellVal === 'BLOCKED') {
+                    bodyContent = `
+                        <div class="flex flex-col items-center justify-center w-full h-full">
+                            <span class="text-3xl sm:text-4xl">🚫</span>
+                        </div>
+                    `;
+                } else {
+                    bodyContent = `
+                        <div class="flex flex-col items-center justify-center gap-1 sm:gap-1.5 w-full px-1">
+                            <span class="font-display font-black text-3xl sm:text-4xl md:text-5xl text-gold-300/95 leading-none">
+                                ${idx + 1}
+                            </span>
+                            <span class="font-display font-bold text-[11px] sm:text-sm text-slate-200 leading-tight line-clamp-2 max-w-full">
+                                ${escapeHtml(taskObj.category)}
+                            </span>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = dotHtml + bodyContent;
+                boardEl.appendChild(card);
+            });
+
+            // Баннер итога раунда
+            const banner = document.getElementById('roundResultBanner');
+            const nextBtn = document.getElementById('nextRoundBtn');
+            if (round.roundFinished) {
+                banner.classList.remove('hidden');
+                const currentIdx = state.rounds.findIndex(r => r.id === round.id);
+                const hasNext = currentIdx >= 0 && currentIdx < state.rounds.length - 1;
+                nextBtn.classList.toggle('hidden', !hasNext);
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function renderSetupList() {
+            const round = getCurrentRound();
+            const container = document.getElementById('setupCellsList');
+            container.innerHTML = '';
+
+            round.tasks.forEach((taskObj, idx) => {
+                const trackKey = getTrackKey(round.id, idx);
+                const track = loadedTracks[trackKey];
+                const isPreviewing = previewingTrackKey === trackKey && !previewAudio.paused;
+
+                const card = document.createElement('div');
+                card.className = 'glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 border border-white/10';
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 flex-1">
+                            <span class="w-8 h-8 rounded-lg bg-gold-500 text-night-950 font-display font-black text-base flex items-center justify-center shrink-0">${idx + 1}</span>
+                            <input type="text" value="${escapeAttr(taskObj.category)}" onchange="updateTaskField(${idx}, 'category', this.value)"
+                                class="w-full bg-night-950/60 border border-white/10 focus:border-gold-400 rounded-xl px-3 py-1.5 font-display font-bold text-white text-base focus:outline-none"
+                                placeholder="Название категории">
+                        </div>
+                        <span
+                            title="${track ? 'Трек загружен' : 'Трек не загружен'}"
+                            class="w-3 h-3 rounded-full shrink-0 ${
+                                track
+                                    ? 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.95)]'
+                                    : 'bg-slate-500/60'
+                            }">
+                        </span>
+                    </div>
+
+                    <!-- Зона загрузки трека (имя файла видно ТОЛЬКО здесь, для ведущего) -->
+                    <div id="dropZone_${idx}"
+                         ondragover="handleDragOver(event, ${idx})"
+                         ondragleave="handleDragLeave(event, ${idx})"
+                         ondrop="handleDrop(event, ${idx})"
+                         class="rounded-xl p-3 border-2 border-dashed ${track ? 'border-blue-500/40 bg-blue-950/20' : 'border-white/15 bg-night-950/40'} transition-all">
+                        ${track ? `
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <button onclick="togglePreviewTrack(${idx})" class="w-10 h-10 rounded-xl bg-blue-500 hover:bg-blue-400 text-white flex items-center justify-center text-base font-bold shrink-0 transition">
+                                        ${isPreviewing ? '⏸' : '▶'}
+                                    </button>
+                                    <div class="min-w-0">
+                                        <div class="text-sm font-semibold text-blue-200 truncate" title="${escapeAttr(track.name)}">${escapeHtml(track.name)}</div>
+                                        <div class="text-xs text-slate-400">${formatTime(track.duration)} • Скрыто в игре</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <label class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white cursor-pointer transition">
+                                        Заменить
+                                        <input type="file" accept="audio/*" class="hidden" onchange="handleFileUpload(event, ${idx})">
+                                    </label>
+                                    <button onclick="removeTrack(${idx})" class="px-2.5 py-1.5 rounded-lg bg-ruby-600/25 hover:bg-ruby-600/45 text-ruby-300 text-xs font-medium transition" title="Удалить трек">
+                                        ✕
+                                    </button>
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+                                <div class="text-xs text-slate-400">
+                                    Перетащите MP3 / WAV / M4A сюда (название подхватится в ответ)
+                                </div>
+                                <label class="px-3.5 py-1.5 rounded-lg bg-gold-500/20 hover:bg-gold-500/35 border border-gold-400/40 text-gold-300 text-xs font-bold cursor-pointer transition shrink-0">
+                                    📂 Выбрать трек
+                                    <input type="file" accept="audio/*" class="hidden" onchange="handleFileUpload(event, ${idx})">
+                                </label>
+                            </div>
+                        `}
+                    </div>
+
+                    <!-- Поля редактирования задания и ответа -->
+                    <div class="space-y-2">
+                        <div>
+                            <label class="block text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Задание</label>
+                            <textarea rows="2" onchange="updateTaskField(${idx}, 'task', this.value)"
+                                class="w-full bg-night-950/60 border border-white/10 focus:border-gold-400 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none resize-none">${escapeHtml(taskObj.task)}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] uppercase tracking-wider text-emerald-400/80 font-semibold mb-1">Ответ / Название трека</label>
+                            <input type="text" value="${escapeAttr(taskObj.answer)}" onchange="updateTaskField(${idx}, 'answer', this.value)"
+                                class="w-full bg-night-950/60 border border-white/10 focus:border-emerald-400 rounded-xl px-3 py-2 text-sm text-emerald-200 focus:outline-none">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            const pill = document.getElementById('historyCountPill');
+            pill.textContent = state.history.length;
+
+            if (state.history.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <div class="text-4xl mb-3">🎄</div>
+                        <p class="text-sm">Пока нет завершённых раундов.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = state.history.slice().reverse().map((item) => `
+                <div class="bg-night-950/70 rounded-xl p-3.5 border border-white/10">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                        <span class="truncate max-w-[200px] font-medium text-gold-300/90">${escapeHtml(item.roundTitle || 'Раунд')}</span>
+                        <span>${escapeHtml(item.date)}</span>
+                    </div>
+                    <div class="font-display font-bold text-base ${item.winner === 'DRAW' ? 'text-slate-200' : (item.winner === 'X' ? 'text-ruby-400' : 'text-gold-400')}">
+                        ${item.winner === 'DRAW' ? '🤝 Ничья' : `🏆 Победили: ${escapeHtml(item.winner === 'X' ? item.nameX : item.nameO)}`}
+                    </div>
+                    <div class="text-xs text-slate-300 mt-1">
+                        Общий счёт: ${escapeHtml(item.nameX)} <b>${item.scoreX}</b> — <b>${item.scoreO}</b> ${escapeHtml(item.nameO)}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /* =========================================================================
+           6. УПРАВЛЕНИЕ РАУНДАМИ И КОМАНДАМИ
+           ========================================================================= */
+        function switchMode(mode) {
+            stopPreviewAudio();
+            state.mode = mode;
+            saveState();
+            renderAll();
+        }
+
+        function selectRound(roundId) {
+            stopPreviewAudio();
+            state.activeRoundId = roundId;
+            saveState();
+            renderAll();
+        }
+
+        function addNewRound() {
+            const num = state.rounds.length + 1;
+            const newRound = createEmptyRound(num, 'round_' + Date.now());
+            state.rounds.push(newRound);
+            state.activeRoundId = newRound.id;
+            saveState();
+            renderAll();
+            showToast(`Создан «Раунд ${num}»`);
+        }
+
+        function renameCurrentRound(newTitle) {
+            const trimmed = newTitle.trim();
+            if (!trimmed) return;
+            const round = getCurrentRound();
+            round.title = trimmed;
+            saveState();
+            renderRoundTabs();
+        }
+
+        function confirmDeleteCurrentRound() {
+            if (state.rounds.length <= 1) {
+                showToast('Нельзя удалить единственный раунд');
+                return;
+            }
+            const round = getCurrentRound();
+            openConfirmModal(
+                'Удалить раунд?',
+                `Вы уверены, что хотите удалить «${round.title}» вместе со всеми его заданиями и треками?`,
+                async () => {
+                    stopPreviewAudio();
+                    for (let i = 0; i < 9; i++) {
+                        const key = getTrackKey(round.id, i);
+                        if (loadedTracks[key]) {
+                            URL.revokeObjectURL(loadedTracks[key].url);
+                            delete loadedTracks[key];
+                        }
+                        await deleteTrackFromDB(key);
+                    }
+                    state.rounds = state.rounds.filter(r => r.id !== round.id);
+                    state.activeRoundId = state.rounds[0].id;
+                    saveState();
+                    renderAll();
+                    showToast('Раунд удалён');
+                }
+            );
+        }
+
+        function goToNextRound() {
+            const idx = state.rounds.findIndex(r => r.id === state.activeRoundId);
+            if (idx >= 0 && idx < state.rounds.length - 1) {
+                state.activeRoundId = state.rounds[idx + 1].id;
+                saveState();
+                renderAll();
+                showToast(`Переход к: ${getCurrentRound().title}`);
+            }
+        }
+
+        function updateTeamName(team, name) {
+            const trimmed = name.trim();
+            if (!trimmed) return;
+            state.teams[team].name = trimmed;
+            saveState();
+            renderAll();
+        }
+
+        function setTurn(team) {
+            state.currentTurn = team;
+            saveState();
+            renderAll();
+        }
+
+        function switchTurnManual() {
+            state.currentTurn = state.currentTurn === 'X' ? 'O' : 'X';
+            saveState();
+            renderAll();
+        }
+
+        function updateDefaultTimer(val) {
+            state.defaultTimer = parseInt(val, 10) || 30;
+            saveState();
+            showToast(`Таймер по умолчанию: ${state.defaultTimer} сек`);
+        }
+
+        function updateTaskField(cellIdx, field, value) {
+            const round = getCurrentRound();
+            round.tasks[cellIdx][field] = value;
+            saveState();
+            renderBoard();
+        }
+
+        function resetCurrentRoundBoard() {
+            const round = getCurrentRound();
+            round.board = Array(9).fill(null);
+            round.winningLine = null;
+            round.roundFinished = false;
+            saveState();
+            renderAll();
+            showToast('Поле раунда очищено');
+        }
+
+        /* =========================================================================
+           7. МОДАЛЬНОЕ ОКНО ЗАДАНИЯ, АУДИОПЛЕЕР И СИНХРОНИЗИРОВАННЫЙ ТАЙМЕР
+           ========================================================================= */
+        function openTaskModal(cellIdx) {
+            stopPreviewAudio();
+            activeCellId = cellIdx;
+            const round = getCurrentRound();
+            const taskObj = round.tasks[cellIdx];
+            const track = loadedTracks[getTrackKey(round.id, cellIdx)];
+
+            document.getElementById('modalCellNumber').textContent = cellIdx + 1;
+            document.getElementById('modalCellCategory').textContent = taskObj.category;
+            document.getElementById('modalTaskText').textContent = taskObj.task;
+
+            // Спойлер ответа скрыт по умолчанию
+            const answerBox = document.getElementById('modalAnswerBox');
+            const toggleBtn = document.getElementById('toggleAnswerBtn');
+            answerBox.textContent = taskObj.answer || 'Ответ не указан';
+            answerBox.classList.add('hidden');
+            toggleBtn.textContent = '👁️ Показать ответ';
+
+            // Настройка аудиоплеера (БЕЗ показа имени файла)
+            mainAudio.pause();
+            mainAudio.currentTime = 0;
+            stoppedByTimer = false;
+            document.getElementById('playPauseBtn').textContent = '▶';
+
+            if (track) {
+                document.getElementById('playerControlsWrapper').classList.remove('hidden');
+                document.getElementById('playerEmptyWrapper').classList.add('hidden');
+                document.getElementById('playerStatusLabel').textContent = 'Готов к воспроизведению';
+                document.getElementById('playerStatusLabel').className = 'text-xs text-emerald-400 font-medium';
+                mainAudio.src = track.url;
+                mainAudio.volume = parseFloat(document.getElementById('audioVolumeBar').value);
+                document.getElementById('audioSeekBar').value = 0;
+                document.getElementById('audioCurrentTime').textContent = '00:00';
+                document.getElementById('audioDuration').textContent = formatTime(track.duration);
+            } else {
+                document.getElementById('playerControlsWrapper').classList.add('hidden');
+                document.getElementById('playerEmptyWrapper').classList.remove('hidden');
+                document.getElementById('playerStatusLabel').textContent = 'Нет аудио';
+                document.getElementById('playerStatusLabel').className = 'text-xs text-slate-400 font-medium';
+                mainAudio.removeAttribute('src');
+            }
+
+            // Сброс таймера
+            resetTimer();
+
+            const modal = document.getElementById('taskModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTaskModal() {
+            mainAudio.pause();
+            stopTimerInterval();
+            activeCellId = null;
+            const modal = document.getElementById('taskModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleAnswerSpoiler() {
+            const box = document.getElementById('modalAnswerBox');
+            const btn = document.getElementById('toggleAnswerBtn');
+            const isHidden = box.classList.toggle('hidden');
+            btn.textContent = isHidden ? '👁️ Показать ответ' : '🙈 Скрыть ответ';
+        }
+
+        // --- Аудиоплеер ---
+        function togglePlayAudio() {
+            if (!mainAudio.src) return;
+            if (mainAudio.paused) {
+                if (timerRemaining <= 0) {
+                    showToast('Время вышло! Нажмите «+15 сек» или «+30 сек» для продолжения');
+                    return;
+                }
+                stoppedByTimer = false;
+                mainAudio.play().then(() => {
+                    document.getElementById('playPauseBtn').textContent = '⏸';
+                    document.getElementById('playerStatusLabel').textContent = 'Воспроизведение...';
+                    document.getElementById('playerStatusLabel').className = 'text-xs text-gold-300 font-medium';
+                    startTimerInterval();
+                }).catch(() => {});
+            } else {
+                mainAudio.pause();
+                document.getElementById('playPauseBtn').textContent = '▶';
+                document.getElementById('playerStatusLabel').textContent = 'На паузе';
+                document.getElementById('playerStatusLabel').className = 'text-xs text-slate-300 font-medium';
+                stopTimerInterval();
+            }
+        }
+
+        function restartAudio() {
+            if (!mainAudio.src) return;
+            mainAudio.currentTime = 0;
+            document.getElementById('audioSeekBar').value = 0;
+            document.getElementById('audioCurrentTime').textContent = '00:00';
+        }
+
+        function seekAudio(val) {
+            if (!mainAudio.duration) return;
+            mainAudio.currentTime = (parseFloat(val) / 100) * mainAudio.duration;
+        }
+
+        function setAudioVolume(val) {
+            mainAudio.volume = parseFloat(val);
+        }
+
+        mainAudio.addEventListener('timeupdate', () => {
+            if (!mainAudio.duration) return;
+            const pct = (mainAudio.currentTime / mainAudio.duration) * 100;
+            document.getElementById('audioSeekBar').value = pct;
+            document.getElementById('audioCurrentTime').textContent = formatTime(mainAudio.currentTime);
+        });
+
+        mainAudio.addEventListener('loadedmetadata', () => {
+            document.getElementById('audioDuration').textContent = formatTime(mainAudio.duration);
+        });
+
+        mainAudio.addEventListener('ended', () => {
+            document.getElementById('playPauseBtn').textContent = '▶';
+            document.getElementById('playerStatusLabel').textContent = 'Трек завершён';
+            stopTimerInterval();
+        });
+
+        // --- Синхронизированный таймер ---
+        function updateTimerUI() {
+            const mins = Math.floor(timerRemaining / 60);
+            const secs = timerRemaining % 60;
+            const display = document.getElementById('timerDisplay');
+            display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            const pct = timerMax > 0 ? Math.max(0, Math.min(100, (timerRemaining / timerMax) * 100)) : 0;
+            const bar = document.getElementById('timerProgressBar');
+            bar.style.width = `${pct}%`;
+
+            if (timerRemaining <= 5 && timerRemaining > 0) {
+                display.className = 'font-display font-black text-4xl sm:text-5xl text-ruby-400 tracking-wider animate-pulse';
+                bar.className = 'bg-ruby-500 h-full transition-all duration-300';
+            } else if (timerRemaining === 0) {
+                display.className = 'font-display font-black text-4xl sm:text-5xl text-ruby-500 tracking-wider';
+                bar.className = 'bg-ruby-600 h-full transition-all duration-300';
+            } else {
+                display.className = 'font-display font-black text-4xl sm:text-5xl text-white tracking-wider';
+                bar.className = 'bg-gold-400 h-full transition-all duration-300';
+            }
+
+            document.getElementById('timerStartPauseBtn').textContent = timerRunning ? '⏸ Пауза' : '▶ Старт';
+        }
+
+        function startTimerInterval() {
+            if (timerRunning || timerRemaining <= 0) return;
+            timerRunning = true;
+            document.getElementById('timerStatusBadge').textContent = 'Идёт отсчёт';
+            document.getElementById('timerStatusBadge').className = 'text-xs text-gold-300 font-medium';
+            updateTimerUI();
+
+            timerInterval = setInterval(() => {
+                timerRemaining--;
+                if (timerRemaining <= 0) {
+                    timerRemaining = 0;
+                    stopTimerInterval();
+                    stoppedByTimer = true;
+                    // Автоматически останавливаем трек по истечении таймера
+                    if (!mainAudio.paused) {
+                        mainAudio.pause();
+                        document.getElementById('playPauseBtn').textContent = '▶';
+                        document.getElementById('playerStatusLabel').textContent = 'Остановлен таймером';
+                        document.getElementById('playerStatusLabel').className = 'text-xs text-ruby-400 font-medium';
+                    }
+                    document.getElementById('timerStatusBadge').textContent = 'Время вышло!';
+                    document.getElementById('timerStatusBadge').className = 'text-xs text-ruby-400 font-bold';
+                    playTimerEndSound();
+                    showToast('⏱️ Время вышло! Можно добавить +15 или +30 сек');
+                }
+                updateTimerUI();
+            }, 1000);
+        }
+
+        function stopTimerInterval() {
+            timerRunning = false;
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            if (timerRemaining > 0) {
+                document.getElementById('timerStatusBadge').textContent = 'Пауза';
+                document.getElementById('timerStatusBadge').className = 'text-xs text-slate-400 font-medium';
+            }
+            updateTimerUI();
+        }
+
+        function toggleTimerManual() {
+            if (timerRunning) {
+                stopTimerInterval();
+                if (!mainAudio.paused) {
+                    mainAudio.pause();
+                    document.getElementById('playPauseBtn').textContent = '▶';
+                    document.getElementById('playerStatusLabel').textContent = 'На паузе';
+                }
+            } else {
+                if (timerRemaining <= 0) {
+                    resetTimer();
+                }
+                startTimerInterval();
+            }
+        }
+
+        function resetTimer() {
+            stopTimerInterval();
+            timerRemaining = state.defaultTimer;
+            timerMax = state.defaultTimer;
+            stoppedByTimer = false;
+            document.getElementById('timerStatusBadge').textContent = 'Готов';
+            document.getElementById('timerStatusBadge').className = 'text-xs text-slate-400 font-medium';
+            updateTimerUI();
+        }
+
+        // Добавление времени (+15 / +30 сек) с мгновенным продолжением трека
+        function addTime(seconds) {
+            const wasZeroOrStopped = (timerRemaining <= 0) || stoppedByTimer;
+            timerRemaining += seconds;
+            if (timerRemaining > timerMax) {
+                timerMax = timerRemaining;
+            }
+            stoppedByTimer = false;
+            updateTimerUI();
+            showToast(`Добавлено +${seconds} сек`);
+
+            // Если трек есть и он был остановлен таймером (или на паузе), продолжаем слушать
+            if (mainAudio.src && wasZeroOrStopped && mainAudio.paused) {
+                mainAudio.play().then(() => {
+                    document.getElementById('playPauseBtn').textContent = '⏸';
+                    document.getElementById('playerStatusLabel').textContent = 'Воспроизведение...';
+                    document.getElementById('playerStatusLabel').className = 'text-xs text-gold-300 font-medium';
+                    startTimerInterval();
+                }).catch(() => {});
+            }
+        }
+
+        /* =========================================================================
+           8. ЗАСЧИТЫВАНИЕ КЛЕТКИ И ПРОВЕРКА ПОБЕДЫ
+           ========================================================================= */
+        function assignCell(value) {
+            if (activeCellId === null) return;
+            const round = getCurrentRound();
+            const cellIdx = activeCellId;
+            closeTaskModal();
+
+            if (value === null) {
+                return;
+            }
+
+            round.board[cellIdx] = value;
+
+            // Переключаем ход на другую команду, если раунд ещё не завершён
+            if (!round.roundFinished) {
+                state.currentTurn = state.currentTurn === 'X' ? 'O' : 'X';
+                checkRoundEnd(round);
+            }
+
+            saveState();
+            renderAll();
+        }
+
+        function checkRoundEnd(round) {
+            for (const line of WIN_LINES) {
+                const [a, b, c] = line;
+                const v = round.board[a];
+                if ((v === 'X' || v === 'O') && v === round.board[b] && v === round.board[c]) {
+                    round.winningLine = line;
+                    round.roundFinished = true;
+                    state.teams[v].score += 1;
+
+                    const winnerName = state.teams[v].name;
+                    document.getElementById('roundResultTitle').textContent = `🎉 Победила команда «${winnerName}»!`;
+                    document.getElementById('roundResultSubtitle').textContent = `Собрана победная линия в раунде «${round.title}».`;
+
+                    addHistoryEntry(round.title, v);
+                    playWinFanfare();
+                    launchConfetti();
+                    return;
+                }
+            }
+
+            // Проверка на ничью (все клетки заполнены)
+            const isFull = round.board.every(cell => cell !== null);
+            if (isFull) {
+                round.roundFinished = true;
+                document.getElementById('roundResultTitle').textContent = '🤝 Ничья!';
+                document.getElementById('roundResultSubtitle').textContent = `Все клетки в раунде «${round.title}» заполнены.`;
+                addHistoryEntry(round.title, 'DRAW');
+            }
+        }
+
+        function addHistoryEntry(roundTitle, winner) {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' +
+                            now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            state.history.push({
+                roundTitle: roundTitle,
+                winner: winner,
+                nameX: state.teams.X.name,
+                nameO: state.teams.O.name,
+                scoreX: state.teams.X.score,
+                scoreO: state.teams.O.score,
+                date: dateStr
+            });
+        }
+
+        /* =========================================================================
+           9. ЗАГРУЗКА ТРЕКОВ, АВТОПОДХВАТ НАЗВАНИЯ И DRAG-AND-DROP
+           ========================================================================= */
+        function cleanTrackTitle(filename) {
+            return filename
+                .replace(/\.[^/.]+$/, '') // убираем расширение
+                .replace(/_/g, ' ')       // подчёркивания -> пробелы
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function getAudioDurationFromBlob(blob) {
+            return new Promise((resolve) => {
+                const tempUrl = URL.createObjectURL(blob);
+                const audio = new Audio();
+                audio.preload = 'metadata';
+                audio.onloadedmetadata = () => {
+                    const dur = isFinite(audio.duration) ? audio.duration : 0;
+                    URL.revokeObjectURL(tempUrl);
+                    resolve(dur);
+                };
+                audio.onerror = () => {
+                    URL.revokeObjectURL(tempUrl);
+                    resolve(0);
+                };
+                audio.src = tempUrl;
+            });
+        }
+
+        async function processAndSaveTrack(file, cellIdx, reopenModalIfActive = false) {
+            if (!file) return;
+            const round = getCurrentRound();
+            const trackKey = getTrackKey(round.id, cellIdx);
+
+            const duration = await getAudioDurationFromBlob(file);
+            await saveTrackToDB(trackKey, file, file.name, duration);
+
+            if (loadedTracks[trackKey] && loadedTracks[trackKey].url) {
+                URL.revokeObjectURL(loadedTracks[trackKey].url);
+            }
+            loadedTracks[trackKey] = {
+                name: file.name,
+                duration: duration,
+                size: file.size,
+                type: file.type,
+                url: URL.createObjectURL(file)
+            };
+
+            // Автоматически подхватываем название трека из имени файла в поле «Ответ»
+            const cleanTitle = cleanTrackTitle(file.name);
+            if (cleanTitle) {
+                round.tasks[cellIdx].answer = cleanTitle;
+                saveState();
+            }
+
+            renderAll();
+            if (reopenModalIfActive && activeCellId === cellIdx) {
+                openTaskModal(cellIdx);
+            }
+        }
+
+        async function handleFileUpload(event, cellIdx) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            await processAndSaveTrack(file, cellIdx);
+            showToast(`Трек загружен в клетку №${cellIdx + 1}`);
+        }
+
+        async function handleQuickUpload(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file || activeCellId === null) return;
+            await processAndSaveTrack(file, activeCellId, true);
+            showToast('Трек загружен и готов к воспроизведению');
+        }
+
+        async function handleBulkUpload(event) {
+            const files = Array.from(event.target.files || []).slice(0, 9);
+            event.target.value = '';
+            if (files.length === 0) return;
+
+            for (let i = 0; i < files.length; i++) {
+                await processAndSaveTrack(files[i], i);
+            }
+            showToast(`Загружено треков: ${files.length}`);
+        }
+
+        function handleDragOver(event, idx) {
+            event.preventDefault();
+            const dz = document.getElementById(`dropZone_${idx}`);
+            if (dz) dz.classList.add('drop-zone-active');
+        }
+
+        function handleDragLeave(event, idx) {
+            const dz = document.getElementById(`dropZone_${idx}`);
+            if (dz) dz.classList.remove('drop-zone-active');
+        }
+
+        async function handleDrop(event, idx) {
+            event.preventDefault();
+            handleDragLeave(event, idx);
+            const file = event.dataTransfer.files[0];
+            if (!file) return;
+            await processAndSaveTrack(file, idx);
+            showToast(`Трек загружен в клетку №${idx + 1}`);
+        }
+
+        async function removeTrack(cellIdx) {
+            const round = getCurrentRound();
+            const trackKey = getTrackKey(round.id, cellIdx);
+            if (previewingTrackKey === trackKey) stopPreviewAudio();
+            if (loadedTracks[trackKey]) {
+                URL.revokeObjectURL(loadedTracks[trackKey].url);
+                delete loadedTracks[trackKey];
+            }
+            await deleteTrackFromDB(trackKey);
+            renderAll();
+            showToast(`Трек удалён из клетки №${cellIdx + 1}`);
+        }
+
+        // Превью трека в режиме настройки
+        function togglePreviewTrack(cellIdx) {
+            const round = getCurrentRound();
+            const trackKey = getTrackKey(round.id, cellIdx);
+            const track = loadedTracks[trackKey];
+            if (!track) return;
+
+            if (previewingTrackKey === trackKey && !previewAudio.paused) {
+                previewAudio.pause();
+                renderSetupList();
+                return;
+            }
+
+            previewAudio.pause();
+            previewAudio.src = track.url;
+            previewingTrackKey = trackKey;
+            previewAudio.play().then(() => {
+                renderSetupList();
+            }).catch(() => {});
+        }
+
+        function stopPreviewAudio() {
+            previewAudio.pause();
+            previewingTrackKey = null;
+        }
+
+        previewAudio.addEventListener('ended', () => {
+            previewingTrackKey = null;
+            renderSetupList();
+        });
+
+        /* =========================================================================
+           10. РЕЗЕРВНОЕ КОПИРОВАНИЕ (BACKUP: ЭКСПОРТ И ИМПОРТ JSON + АУДИО)
+           ========================================================================= */
+        function blobToDataURL(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function dataURLToBlob(dataUrl, fallbackType) {
+            const parts = dataUrl.split(',');
+            const mimeMatch = parts[0].match(/:(.*?);/);
+            const mime = mimeMatch ? mimeMatch[1] : (fallbackType || 'audio/mpeg');
+            const binary = atob(parts[1]);
+            const len = binary.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new Blob([bytes], { type: mime });
+        }
+
+        async function exportBackup() {
+            const btn = document.getElementById('exportBackupBtn');
+            const statusEl = document.getElementById('backupStatusText');
+            btn.disabled = true;
+            statusEl.textContent = 'Упаковка раундов и аудиофайлов... Подождите.';
+
+            try {
+                const rawTracks = await getAllRawTracksFromDB();
+                const serializedTracks = [];
+
+                for (const item of rawTracks) {
+                    const dataUrl = await blobToDataURL(item.blob);
+                    serializedTracks.push({
+                        trackKey: item.trackKey,
+                        name: item.name,
+                        type: item.type,
+                        size: item.size,
+                        duration: item.duration,
+                        dataUrl: dataUrl
+                    });
+                }
+
+                const backupObj = {
+                    version: 3,
+                    exportedAt: new Date().toISOString(),
+                    state: state,
+                    tracks: serializedTracks
+                };
+
+                const jsonBlob = new Blob([JSON.stringify(backupObj)], { type: 'application/json' });
+                const url = URL.createObjectURL(jsonBlob);
+                const a = document.createElement('a');
+                const dateTag = new Date().toISOString().slice(0, 10);
+                a.href = url;
+                a.download = `music_ttt_backup_${dateTag}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                statusEl.textContent = `Backup успешно создан (${serializedTracks.length} треков).`;
+                showToast('Backup успешно скачан!');
+            } catch (err) {
+                console.error('Ошибка экспорта Backup:', err);
+                statusEl.textContent = 'Не удалось создать Backup.';
+                showToast('Ошибка при создании Backup');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function importBackup(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+
+            const statusEl = document.getElementById('backupStatusText');
+            statusEl.textContent = 'Восстановление из Backup... Подождите.';
+
+            try {
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                if (!parsed || !parsed.state || !Array.isArray(parsed.state.rounds)) {
+                    throw new Error('Неверный формат файла Backup');
+                }
+
+                stopPreviewAudio();
+                await clearAllTracksFromDB();
+
+                if (Array.isArray(parsed.tracks)) {
+                    for (const t of parsed.tracks) {
+                        if (t.trackKey && t.dataUrl) {
+                            const blob = dataURLToBlob(t.dataUrl, t.type);
+                            await saveTrackToDB(t.trackKey, blob, t.name || 'track.mp3', t.duration || 0);
+                        }
+                    }
+                }
+
+                state = { ...state, ...parsed.state };
+                saveState();
+                await loadAllTracksFromDB();
+                renderAll();
+
+                statusEl.textContent = `Backup восстановлен! Раундов: ${state.rounds.length}, треков: ${(parsed.tracks || []).length}.`;
+                showToast('Backup успешно загружен!');
+            } catch (err) {
+                console.error('Ошибка импорта Backup:', err);
+                statusEl.textContent = 'Ошибка: повреждённый или неподходящий файл Backup.';
+                showToast('Не удалось загрузить Backup');
+            }
+        }
+
+        /* =========================================================================
+           11. ИСТОРИЯ, МОДАЛКА ПОДТВЕРЖДЕНИЯ И УВЕДОМЛЕНИЯ
+           ========================================================================= */
+        function toggleHistoryDrawer() {
+            const overlay = document.getElementById('historyDrawerOverlay');
+            const drawer = document.getElementById('historyDrawer');
+            const isOpen = !overlay.classList.contains('hidden');
+            if (isOpen) {
+                drawer.classList.add('translate-x-full');
+                overlay.classList.add('hidden');
+            } else {
+                overlay.classList.remove('hidden');
+                drawer.classList.remove('translate-x-full');
+            }
+        }
+
+        function confirmClearHistory() {
+            openConfirmModal(
+                'Сбросить счёт и историю?',
+                'Общий счёт обеих команд обнулится, а список завершённых раундов будет очищен. Загруженные треки останутся на месте.',
+                () => {
+                    state.teams.X.score = 0;
+                    state.teams.O.score = 0;
+                    state.history = [];
+                    saveState();
+                    renderAll();
+                    showToast('Счёт и история сброшены');
+                }
+            );
+        }
+
+        let pendingConfirmCallback = null;
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            pendingConfirmCallback = null;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('confirmActionBtn').addEventListener('click', async () => {
+            const cb = pendingConfirmCallback;
+            closeConfirmModal();
+            if (cb) await cb();
+        });
+
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'glass-panel px-4 py-3 rounded-xl border border-gold-400/40 text-sm font-semibold text-white shadow-2xl animate-modal pointer-events-auto';
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 320);
+            }, 2600);
+        }
+
+        /* =========================================================================
+           12. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+           ========================================================================= */
+        function formatTime(seconds) {
+            if (!isFinite(seconds) || seconds < 0) return '00:00';
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function escapeAttr(str) {
+            return escapeHtml(str).replace(/'/g, '&#39;');
+        }
+
+        /* =========================================================================
+           13. АНИМАЦИЯ СНЕГОПАДА И КОНФЕТТИ
+           ========================================================================= */
+        const snowCanvas = document.getElementById('snowCanvas');
+        const snowCtx = snowCanvas.getContext('2d');
+        let snowflakes = [];
+
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+        let confettiPieces = [];
+
+        function resizeCanvases() {
+            snowCanvas.width = window.innerWidth;
+            snowCanvas.height = window.innerHeight;
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+
+        function initSnow() {
+            snowflakes = Array.from({ length: 70 }, () => ({
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight,
+                r: Math.random() * 2.5 + 0.8,
+                speedY: Math.random() * 0.9 + 0.35,
+                speedX: (Math.random() - 0.5) * 0.45,
+                opacity: Math.random() * 0.65 + 0.2
+            }));
+        }
+
+        function toggleSnow() {
+            state.snowEnabled = !state.snowEnabled;
+            saveState();
+            document.getElementById('snowToggleText').textContent = state.snowEnabled ? 'Снег: Вкл' : 'Снег: Выкл';
+            if (!state.snowEnabled) {
+                snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+            }
+        }
+
+        function launchConfetti() {
+            const colors = ['#fbbf24', '#f43f5e', '#38bdf8', '#34d399', '#fde047', '#ffffff'];
+            for (let i = 0; i < 120; i++) {
+                confettiPieces.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: -20 - Math.random() * 200,
+                    w: Math.random() * 8 + 5,
+                    h: Math.random() * 5 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vy: Math.random() * 4 + 2.5,
+                    vx: (Math.random() - 0.5) * 3,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.15
+                });
+            }
+        }
+
+        function animateEffects() {
+            // Снегопад
+            if (state.snowEnabled) {
+                snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+                for (const f of snowflakes) {
+                    f.y += f.speedY;
+                    f.x += f.speedX;
+                    if (f.y > snowCanvas.height) {
+                        f.y = -5;
+                        f.x = Math.random() * snowCanvas.width;
+                    }
+                    if (f.x > snowCanvas.width) f.x = 0;
+                    if (f.x < 0) f.x = snowCanvas.width;
+
+                    snowCtx.beginPath();
+                    snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    snowCtx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+                    snowCtx.fill();
+                }
+            }
+
+            // Конфетти
+            if (confettiPieces.length > 0) {
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                confettiPieces = confettiPieces.filter(p => p.y < confettiCanvas.height + 30);
+                for (const p of confettiPieces) {
+                    p.y += p.vy;
+                    p.x += p.vx;
+                    p.rot += p.vRot;
+                    confettiCtx.save();
+                    confettiCtx.translate(p.x, p.y);
+                    confettiCtx.rotate(p.rot);
+                    confettiCtx.fillStyle = p.color;
+                    confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    confettiCtx.restore();
+                }
+            } else {
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+
+            requestAnimationFrame(animateEffects);
+        }
+
+        /* =========================================================================
+           14. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ ОКНА
+           ========================================================================= */
+        window.addEventListener('resize', resizeCanvases);
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (activeCellId !== null) closeTaskModal();
+                closeConfirmModal();
+            }
+        });
+
+        window.onload = async function () {
+            resizeCanvases();
+            initSnow();
+            loadState();
+            await loadAllTracksFromDB();
+            renderAll();
+            animateEffects();
+        };
+    </script>
+</body>
+</html>
