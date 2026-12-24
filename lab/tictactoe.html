@@ -755,7 +755,32 @@
 
         // Хранилище загруженных треков в ОЗУ: ключ = `${roundId}_${cellId}` или `pool_${trackId}`
         let loadedTracks = {};
-// ... existing code ... -->
+        let activeCellId = null;
+
+        // Аудиоэлементы: основной плеер и предпрослушивание в настройках
+        const mainAudio = document.getElementById('mainAudioElement');
+        const previewAudio = new Audio();
+        let previewingTrackKey = null;
+
+        // Состояние синхронизированного таймера
+        let timerInterval = null;
+        let timerRemaining = 30;
+        let timerMax = 30;
+        let timerRunning = false;
+        let stoppedByTimer = false;
+
+        function getCurrentRound() {
+            let round = state.rounds.find(r => r.id === state.activeRoundId);
+            if (!round) {
+                if (!state.rounds || state.rounds.length === 0) {
+                    state.rounds = createDefaultRounds();
+                }
+                round = state.rounds[0];
+                state.activeRoundId = round.id;
+            }
+            return round;
+        }
+
         function getTrackKey(roundId, cellId) {
             return `${roundId}_${cellId}`;
         }
@@ -918,16 +943,6 @@
                 }
                 el.textContent = `Треков в раунде: ${count} / 9`;
             }
-        }
-
-        function updateTracksCountBadge() {
-            const round = getCurrentRound();
-            let count = 0;
-            for (let i = 0; i < 9; i++) {
-                if (loadedTracks[getTrackKey(round.id, i)]) count++;
-            }
-            const el = document.getElementById('tracksCountBadge');
-            if (el) el.textContent = `Треков в раунде: ${count} / 9`;
         }
 
         /* =========================================================================
@@ -2112,6 +2127,71 @@
 
             await processAndSaveTrack(file, activeCellId, true);
             showToast('Трек загружен и готов к воспроизведению');
+        }
+
+        // Массовая загрузка до 9 треков в текущий раунд
+        async function handleBulkUpload(event) {
+            const files = Array.from(event.target.files || []).slice(0, 9);
+            event.target.value = '';
+            if (files.length === 0) return;
+
+            for (let i = 0; i < files.length; i++) {
+                await processAndSaveTrack(files[i], i);
+            }
+            showToast(`Загружено треков в раунд: ${files.length}`);
+        }
+
+        function handleDragOver(event, cellIdx) {
+            event.preventDefault();
+            const zone = document.getElementById(`dropZone_${cellIdx}`);
+            if (zone) zone.classList.add('drop-zone-active');
+        }
+
+        function handleDragLeave(event, cellIdx) {
+            const zone = document.getElementById(`dropZone_${cellIdx}`);
+            if (zone) zone.classList.remove('drop-zone-active');
+        }
+
+        async function handleDrop(event, cellIdx) {
+            event.preventDefault();
+            handleDragLeave(event, cellIdx);
+            const file = event.dataTransfer.files && event.dataTransfer.files[0];
+            if (!file) return;
+            await processAndSaveTrack(file, cellIdx);
+            showToast(`Трек загружен в клетку №${cellIdx + 1}`);
+        }
+
+        function togglePreviewTrack(cellIdx) {
+            const round = getCurrentRound();
+            const trackKey = getTrackKey(round.id, cellIdx);
+            const track = loadedTracks[trackKey];
+            if (!track) return;
+
+            if (previewingTrackKey === trackKey && !previewAudio.paused) {
+                previewAudio.pause();
+                renderSetupList();
+                return;
+            }
+
+            previewAudio.pause();
+            previewAudio.src = track.url;
+            previewingTrackKey = trackKey;
+            previewAudio.play().then(() => {
+                renderSetupList();
+            }).catch(() => {});
+        }
+
+        async function removeTrack(cellIdx) {
+            const round = getCurrentRound();
+            const trackKey = getTrackKey(round.id, cellIdx);
+            if (previewingTrackKey === trackKey) stopPreviewAudio();
+            if (loadedTracks[trackKey]) {
+                URL.revokeObjectURL(loadedTracks[trackKey].url);
+                delete loadedTracks[trackKey];
+            }
+            await deleteTrackFromDB(trackKey);
+            renderAll();
+            showToast(`Трек удалён из клетки №${cellIdx + 1}`);
         }
 
         // Добавление трека в общий плейлист (неограниченное количество)
